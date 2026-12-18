@@ -292,4 +292,26 @@ theorem good_card {C B : ℝ} (hBT : BrunTitchmarsh C B) (hC : 0 ≤ C) (hB : 1 
       rw [hφ]
       field_simp
 
+/-- **A family of patterns.** Primes matching some pattern of `Φ` are
+at most `|Φ|` times as many as for a single pattern. -/
+theorem family_card {C B : ℝ} (hBT : BrunTitchmarsh C B) (hC : 0 ≤ C) (hB : 1 < B)
+    (S : Finset ℕ) (hS : ∀ p ∈ S, p.Prime ∧ p ≠ 2) (Φ : Finset (ℕ → ℤ))
+    (hΦ : ∀ σ ∈ Φ, ∀ p ∈ S, σ p = 1 ∨ σ p = -1) (X : ℕ)
+    (hX : B ≤ (X : ℝ) / ((4 * ∏ p ∈ S, p : ℕ) : ℝ)) (F : Finset ℕ)
+    (hF : ∀ q ∈ F, ∃ σ ∈ Φ, q ∈ good S σ X) :
+    (F.card : ℝ) ≤ Φ.card *
+      (C * X / (2 ^ S.card * Real.log ((X : ℝ) / ((4 * ∏ p ∈ S, p : ℕ) : ℝ)))) := by
+  classical
+  have hsub : F ⊆ Φ.biUnion fun σ => good S σ X := by
+    intro q hq
+    obtain ⟨σ, hσ, hq'⟩ := hF q hq
+    exact mem_biUnion.mpr ⟨σ, hσ, hq'⟩
+  calc
+    (F.card : ℝ) ≤ ((Φ.biUnion fun σ => good S σ X).card : ℝ) := by
+      exact_mod_cast card_le_card hsub
+    _ ≤ ∑ σ ∈ Φ, ((good S σ X).card : ℝ) := by exact_mod_cast card_biUnion_le
+    _ ≤ ∑ _σ ∈ Φ, C * X / (2 ^ S.card * Real.log ((X : ℝ) / ((4 * ∏ p ∈ S, p : ℕ) : ℝ))) :=
+      sum_le_sum fun σ hσ => good_card hBT hC hB S hS σ (hΦ σ hσ) X hX
+    _ = _ := by rw [sum_const, nsmul_eq_mul]
+
 end QuadraticPattern

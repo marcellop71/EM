@@ -32,7 +32,8 @@ print("end EuclidClasses\nnamespace QuadraticStep\nopen Mullin Euclid")
 emit("Population/QuadraticStep", "theorem seq_succ_dvd_euclid", "theorem seq_succ_pos")
 print("end QuadraticStep\nnamespace CompositeFloor\nopen Mullin Euclid")
 emit("Population/CompositeFloor", "theorem prod_add_one_le_three_pow", "/-- **A sub-tower")
-print("end CompositeFloor")
+print("end CompositeFloor\nopen Mullin Euclid MullinGroup")
+emit("Population/WeakMullin", "/-- **Missing Primes**", "/-- **Reciprocal Divergence**")
 emit("Population/QuadraticConfinement", "open Finset Mullin")
 print("""
 namespace Joint
@@ -46,9 +47,19 @@ theorem confined_summable :
     ∃ K : ℝ, ∀ F : Finset ℕ, (∀ q ∈ F, Confined q) → ∑ q ∈ F, (1 : ℝ) / q ≤ K :=
   summable_of_exists input
 
+/-- Weak Mullin only concerns the missed primes that are not confined. -/
+theorem weakMullin_iff :
+    WeakMullin ↔ Summable
+      (Set.indicator (MissingPrimes \\ {q | Confined q}) (fun n : ℕ => (1 : ℝ) / n)) :=
+  QuadraticConfinement.weakMullin_iff input
+
 end Joint
 
 #print axioms Joint.confined_summable
+#print axioms Joint.weakMullin_iff
+#print axioms QuadraticPattern.family_card
+#print axioms QuadraticConfinement.pattern_sum
+#print axioms QuadraticConfinement.block
 #print axioms QuadraticConfinement.missed
 #print axioms QuadraticConfinement.trichotomy
 """)
