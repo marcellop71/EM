@@ -1,6 +1,6 @@
 # Quadratic images of windows on the Euclid–Mullin orbit
 
-18 December 2026 · [Lean module](../../EM/Population/QuadraticWindows.lean) · [Examples at 5 and 13](QuadraticExamples.lean)
+18 December 2026 · [Lean module](../../EM/Population/QuadraticWindows.lean) · [Examples at 5 and 13](QuadraticExamples.lean) · [Pair averages and divisor sums](window_averages_2026-12-18.md)
 
 **Strategy.** Look for a short block of a single rational sequence that could not occur while a given prime is still missing. A nonzero block of $L$ ordinary multipliers, viewed without its starting position, always admits a safe starting position when $L\le q-3$. The rational sequence below has forbidden blocks as soon as $2^L>(q-1)/2$. The open question is whether seed 2 supplies one such block for each prime.
 

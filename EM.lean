@@ -237,6 +237,11 @@ import EM.Population.FeedbackSelection
 import EM.Population.CofactorReset
 import EM.Population.RecordSteering
 import EM.Population.QuadraticWindows
+import EM.Population.WindowLags
+import EM.Population.WindowModuli
+import EM.Population.WindowEnergy
+import EM.Population.WindowDivisors
+import EM.Population.WindowLifting
 import EM.Population.SquarefreeSeed
 import EM.Population.AlmostAllGenMC
 import EM.Population.TransferStrategy
