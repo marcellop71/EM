@@ -255,6 +255,7 @@ import EM.Population.GeometricOverlap
 import EM.Population.MultiplierEscape
 import EM.Population.QuadraticPattern
 import EM.Population.QuadraticConfinement
+import EM.Population.GeometricIndex
 import EM.Population.SquarefreeSeed
 import EM.Population.AlmostAllGenMC
 import EM.Population.TransferStrategy

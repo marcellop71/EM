@@ -1,6 +1,6 @@
 # Primes at which every multiplier is a square
 
-18 December 2026 · [Lean: pattern count](../../EM/Population/QuadraticPattern.lean) · [Lean: confinement](../../EM/Population/QuadraticConfinement.lean) · [Joint check on PF1](join_pf1_quadratic.py) · [Earlier subgroup estimates](geometric_sieve_2026-12-18.md)
+18 December 2026 · [Lean: pattern count](../../EM/Population/QuadraticPattern.lean) · [Lean: confinement](../../EM/Population/QuadraticConfinement.lean) · [Lean: even index](../../EM/Population/GeometricIndex.lean) · [Joint check on PF1](join_pf1_quadratic.py) · [Earlier subgroup estimates](geometric_sieve_2026-12-18.md)
 
 **The primes modulo which every Euclid–Mullin multiplier is a quadratic residue have a convergent reciprocal sum.** Up to $2^j$ there are $O(2^j/j^2)$ of them. This settles the index-two case left open by the earlier coset estimates. It restricts the set of missed primes and does not prove Mullin's conjecture. The least missing prime is never confined, for an elementary reason recalled below.
 
@@ -71,7 +71,7 @@ Three other parts of PF1 were examined.
 
 **The head is never confined.** If every prime below $q$ has been selected, those primes generate $\mathbf F_q^\times$ and one of them is a non-residue. This is [`prime_residue_escape`](../../EM/Equidist/Bootstrap.lean). The new result therefore concerns missed primes other than the least one, which is the population in Weak Mullin.
 
-**Euclid numbers in place of multipliers.** A prime $p$ in the set $H_d(t)$ of [GeometricDivisors](../../EM/Population/GeometricDivisors.lean) with $p-1\nmid d$ has $2$ and one of $E_n,E_{n+1}$ in $\mu_g$ for each $n\le t$, where $g=\gcd(d,p-1)$. If the index $(p-1)/g$ equals 2 then $p\le2d+1$, and each such pair contains a quadratic residue. Independent symbols would give a proportion $(3/4)^{k}$ for $k$ pairs, and the index-two part of $C(D,s)$ would be $O(D)$ with prefixes of length $\log_2\log_2 D$. The Euclid numbers are not pairwise coprime. For instance $139$ divides both $E_3=1807$ and $E_8$. The count needs independence of their square classes. `even_valuation` locates every possible dependency. If $\prod_{n\in T}E_n$ is a square and $a=\min T$, then $p_{a+1}$ divides $E_a$ to an even power. Independence follows wherever the selected prime divides its Euclid number to an odd power. That parity is open, and it is the precise obstacle here.
+**Euclid numbers in place of multipliers.** A prime $p$ in the set $H_d(t)$ of [GeometricDivisors](../../EM/Population/GeometricDivisors.lean) with $p-1\nmid d$ has $2$ and one of $E_n,E_{n+1}$ in $\mu_g$ for each $n\le t$, where $g=\gcd(d,p-1)$. If the index $(p-1)/g$ is even, then $2$ and one member of each such pair are quadratic residues modulo $p$ ([`GeometricIndex.pair_square`](../../EM/Population/GeometricIndex.lean)). At index exactly 2, $p\le2d+1$ (`index_two_le`). Independent symbols would give a proportion $(3/4)^{k}$ for $k$ pairs, and the index-two part of $C(D,s)$ would be $O(D)$ with prefixes of length $\log_2\log_2 D$. The Euclid numbers are not pairwise coprime. For instance $139$ divides both $E_3=1807$ and $E_8$. The count needs independence of their square classes. `even_valuation` locates every possible dependency. If $\prod_{n\in T}E_n$ is a square and $a=\min T$, then $p_{a+1}$ divides $E_a$ to an even power. Independence follows wherever the selected prime divides its Euclid number to an odd power. That parity is open, and it is the precise obstacle here.
 
 **Odd index.** For index $e\ge3$ the condition is an $e$-th power residue pattern. An upper bound uniform in the degree of $\mathbf Q(\zeta_e,p_1^{1/e},\ldots,p_k^{1/e})$ is needed. Indices above $\exp(c\sqrt{\log q})$ are covered by [MultiplierEscape](../../EM/Population/MultiplierEscape.lean). The range in between is open.
 
@@ -86,7 +86,7 @@ Three other parts of PF1 were examined.
 
 ## Verification
 
-Both modules are imported by `EM.lean` and `lake build EM` succeeds. `QuadraticPattern` imports Mathlib alone. From the EM root run
+The three modules are imported by `EM.lean` and `lake build EM` succeeds. `QuadraticPattern` imports Mathlib alone. From the EM root run
 
 ```sh
 lake build EM
