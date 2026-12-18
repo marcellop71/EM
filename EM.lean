@@ -236,6 +236,7 @@ import EM.Population.EuclidClosed
 import EM.Population.FeedbackSelection
 import EM.Population.CofactorReset
 import EM.Population.RecordSteering
+import EM.Population.QuadraticWindows
 import EM.Population.SquarefreeSeed
 import EM.Population.AlmostAllGenMC
 import EM.Population.TransferStrategy
