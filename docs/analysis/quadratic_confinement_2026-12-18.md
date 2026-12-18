@@ -42,7 +42,9 @@ $$
 \sum_q\frac1q\ \le\ 2\lceil B\rceil+8+\frac{4C}{\log2}\sum_j\frac{|\Phi_j|}{j\,2^{k(j)}} .
 $$
 
-Any property of the sign prefix that holds for all but a proportion $\beta_j$ of patterns, with $\sum_j\beta_j/j<\infty$, can therefore be assumed for the missed primes in Weak Mullin. Confinement is the case $|\Phi_j|=1$. A bound on the number of non-residues in the prefix is another, with $\beta_j$ a binomial tail. That case is not formalized.
+Any property of the sign prefix that holds for all but a proportion $\beta_j$ of patterns, with $\sum_j\beta_j/j<\infty$, can therefore be assumed for the missed primes in Weak Mullin. Confinement is the case $|\Phi_j|=1$.
+
+**Balance** ([`SignBalance.lopsided_sum`](../../EM/Population/SignBalance.lean)). Call $q$ lopsided for a sign $s$ if none of its $k$ visible symbols vanishes and at most $k/4$ of them equal $s$. The patterns with at most $k/4$ entries of one sign number at most $(16/9)^k$, a proportion $(8/9)^k$ (`few_card`). Since $k\ge\log_2 j-4$ the series converges, and the lopsided primes have reciprocal sum at most $2\lceil B\rceil+8+52C/\log2$ for each sign. Outside a set of primes with convergent reciprocal sum, more than a quarter of the visible multipliers are non-residues and more than a quarter are residues. The threshold $1/4$ is a choice; any fixed fraction below $1/2$ gives a geometric proportion.
 
 As a sanity check outside the proof, among the 216,815 odd primes below $3\cdot10^6$ the number still confined after $k$ multipliers halves at each step for $k\le11$. None survives 19 multipliers.
 
@@ -80,13 +82,13 @@ Three other parts of PF1 were examined.
 ## Next
 
 1. Decide the parity of $v_{p_{n+1}}(E_n)$ for a positive proportion of stages. This gives the index-two part of $C(D,s)$ by the argument above.
-2. Formalize a bound on the non-residue count through `pattern_sum`.
+2. Sharpen the balance threshold from $1/4$ toward $1/2$, and state it for all prefixes at once.
 3. Index three through reciprocity in $\mathbf Z[\omega]$ and a Brun–Titchmarsh bound for its primes.
 4. Join `IK.DirichletLZerosOnLine` with family 384 on PF1.
 
 ## Verification
 
-The three modules are imported by `EM.lean` and `lake build EM` succeeds. `QuadraticPattern` imports Mathlib alone. From the EM root run
+The four modules are imported by `EM.lean` and `lake build EM` succeeds. `QuadraticPattern` imports Mathlib alone. From the EM root run
 
 ```sh
 lake build EM
@@ -94,4 +96,4 @@ python3 docs/analysis/join_pf1_quadratic.py | ssh 10.20.0.167 \
   'cd /data/lean/openai-math/lean && ~/.elan/bin/lake env lean --stdin'
 ```
 
-The joint file compiles the EM sources again under PF1's Lean 4.34.1 and applies the OpenAI theorem. It reports only `propext`, `Classical.choice` and `Quot.sound` for `Joint.confined_summable`, `Joint.weakMullin_iff`, `family_card`, `pattern_sum`, `block`, `missed` and `trichotomy`. The check first required `lake build OAI.NumberTheory.Jacobsthal.Sieve.PrimeFibreBrunBound` on PF1, which added compiled files to that build directory and changed no source. Lake reported local changes in PF1's dependency checkouts. This is not a clean rebuild or an audit of the OpenAI proof.
+The joint file compiles the EM sources again under PF1's Lean 4.34.1 and applies the OpenAI theorem. It reports only `propext`, `Classical.choice` and `Quot.sound` for `Joint.confined_summable`, `Joint.weakMullin_iff`, `Joint.lopsided_bounded`, `family_card`, `pattern_sum`, `block`, `missed` and `trichotomy`. The check first required `lake build OAI.NumberTheory.Jacobsthal.Sieve.PrimeFibreBrunBound` on PF1, which added compiled files to that build directory and changed no source. Lake reported local changes in PF1's dependency checkouts. This is not a clean rebuild or an audit of the OpenAI proof.

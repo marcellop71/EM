@@ -35,6 +35,7 @@ emit("Population/CompositeFloor", "theorem prod_add_one_le_three_pow", "/-- **A 
 print("end CompositeFloor\nopen Mullin Euclid MullinGroup")
 emit("Population/WeakMullin", "/-- **Missing Primes**", "/-- **Reciprocal Divergence**")
 emit("Population/QuadraticConfinement", "open Finset Mullin")
+emit("Population/SignBalance", "open Finset Mullin")
 print("""
 namespace Joint
 open QuadraticPattern QuadraticConfinement
@@ -53,10 +54,17 @@ theorem weakMullin_iff :
       (Set.indicator (MissingPrimes \\ {q | Confined q}) (fun n : ℕ => (1 : ℝ) / n)) :=
   QuadraticConfinement.weakMullin_iff input
 
+/-- Lopsided primes, for either sign, have a bounded reciprocal sum. -/
+theorem lopsided_bounded :
+    ∃ K : ℝ, ∀ F : Finset ℕ, (∀ q ∈ F, SignBalance.Lopsided 1 q ∨ SignBalance.Lopsided (-1) q) →
+      ∑ q ∈ F, (1 : ℝ) / q ≤ K :=
+  SignBalance.lopsided_bounded input
+
 end Joint
 
 #print axioms Joint.confined_summable
 #print axioms Joint.weakMullin_iff
+#print axioms Joint.lopsided_bounded
 #print axioms QuadraticPattern.family_card
 #print axioms QuadraticConfinement.pattern_sum
 #print axioms QuadraticConfinement.block
