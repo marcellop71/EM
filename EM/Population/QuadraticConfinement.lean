@@ -506,4 +506,18 @@ theorem even_valuation {T : Finset ℕ} (hT : T.Nonempty)
   rw [← hfac, hr, Nat.factorization_mul hr0 hr0]
   exact ⟨r.factorization p, rfl⟩
 
+/-- **A square product has an even number of factors.** Every Euclid
+number is `3` modulo `4`. -/
+theorem even_card {T : Finset ℕ} (hsq : IsSquare (∏ n ∈ T, (prod n + 1))) : Even T.card := by
+  by_contra hodd
+  obtain ⟨m, hm⟩ := Nat.not_even_iff_odd.mp hodd
+  have h3 : (∏ n ∈ T, (prod n + 1)) % 4 = 3 := by
+    rw [Finset.prod_nat_mod, Finset.prod_congr rfl (fun n _ => euclid_mod_four n),
+      Finset.prod_const, hm, pow_succ, pow_mul, Nat.mul_mod, Nat.pow_mod]
+    norm_num
+  obtain ⟨r, hr⟩ := hsq
+  rw [hr, Nat.mul_mod] at h3
+  have := Nat.mod_lt r (by decide : 0 < 4)
+  interval_cases h : r % 4 <;> simp at h3
+
 end QuadraticConfinement

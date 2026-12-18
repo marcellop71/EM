@@ -27,7 +27,7 @@ emit("Core/Euclid", "namespace Euclid")
 emit("Core/Defs", "namespace Mullin")
 emit("Group/Core", "open Mullin Euclid", "end Mullin\n")
 print("end Mullin\nopen MullinGroup")
-emit("Population/ClassInfinitude", "namespace EuclidClasses", "/-- `E_n ≡ 1")
+emit("Population/ClassInfinitude", "namespace EuclidClasses", "/-- A positive integer `≡ 3 (mod 4)`")
 print("end EuclidClasses\nnamespace QuadraticStep\nopen Mullin Euclid")
 emit("Population/QuadraticStep", "theorem seq_succ_dvd_euclid", "theorem seq_succ_pos")
 print("end QuadraticStep\nnamespace CompositeFloor\nopen Mullin Euclid")
@@ -68,6 +68,8 @@ end Joint
 #print axioms QuadraticPattern.family_card
 #print axioms QuadraticConfinement.pattern_sum
 #print axioms QuadraticConfinement.block
+#print axioms QuadraticConfinement.even_card
+#print axioms QuadraticConfinement.even_valuation
 #print axioms QuadraticConfinement.missed
 #print axioms QuadraticConfinement.trichotomy
 """)
