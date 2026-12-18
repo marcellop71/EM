@@ -1,4 +1,4 @@
-import EM.Population.GeometricOrders
+import EM.Population.GeometricOverlap
 import EM.Population.PowerPredecessor
 import EM.Population.SylvesterTower
 import Mathlib.NumberTheory.LucasPrimality
@@ -998,5 +998,14 @@ theorem many (H : ABC) : ∃ N : ℕ, ∀ n ≥ N, ∀ q : ℕ, 5 ≤ q → q.Pr
     ∀ k D : ℕ, 0 < D → D+1 ≤ 10 * (pool n q k D).card := by
   obtain ⟨N,hN⟩ := fresh_mass H
   exact ⟨N,fun n hn q hq hp k D hD => pool_card hp hD (hN n hn q hq k)⟩
+
+/-- Most lengths retain a large product of simple primes even after
+removing every prime shared with the next Euclid number at that length. -/
+theorem separated_lengths (H : ABC) : ∃ N : ℕ, ∀ n ≥ N, ∀ t : ℕ, 2 ≤ t →
+    (GeometricOverlap.exceptions n t).card ≤ 960*t := by
+  obtain ⟨N,hN⟩ := fresh_mass H
+  refine ⟨N,fun n hn t ht => GeometricOverlap.few_exceptions ht ?_⟩
+  intro d hd
+  simpa only [zero_add,pow_one,one_mul] using hN n hn d hd 0 1 (by decide)
 
 end PairRadical

@@ -28,6 +28,9 @@ print(imports)
 print("""import OAI.NumberTheory.ABC.Main
 import Mathlib.NumberTheory.LucasPrimality
 import Mathlib.NumberTheory.Multiplicity
+import Mathlib.Data.Nat.Factorization.Basic
+import Mathlib.Algebra.Order.BigOperators.Ring.Finset
+import Mathlib.Algebra.Polynomial.Roots
 import Mathlib.FieldTheory.Finite.Basic
 import Mathlib.Data.Nat.Squarefree
 import Mathlib.Data.Nat.Factorization.PrimePow
@@ -62,6 +65,9 @@ population("PowerPredecessor", "/-- Every earlier prime-power selection", "/-- A
 emit("Population/PowerPredecessor", "/-- The selected prime is 1 modulo q")
 population("GeometricOrders", "open Finset Mullin", "open GeometricCore")
 print("end GeometricOrders")
+emit("Population/GeometricSieve", "open Finset")
+population("GeometricOverlap", "open Finset Mullin", "/-- The surviving primes")
+print("end GeometricOverlap")
 gap = (HERE / "DihedralGap.lean").read_text()
 print(gap[gap.index("open Mullin EuclidClasses"):])
 print("""
@@ -130,6 +136,12 @@ theorem many : ∃ N : ℕ, ∀ n ≥ N, ∀ q : ℕ, 5 ≤ q → q.Prime →
     ∀ k D : ℕ, 0 < D → D+1 ≤ 10 * (pool n q k D).card :=
   PairRadical.many abc_input
 
+theorem separated_lengths : ∃ N : ℕ, ∀ n ≥ N, ∀ t : ℕ, 2 ≤ t →
+    (GeometricOverlap.exceptions n t).card ≤ 960*t :=
+  PairRadical.separated_lengths abc_input
+
+#print axioms separated_lengths
+#print axioms GeometricOverlap.shared_bound
 #print axioms many
 #print axioms GeometricOrders.pool_spec
 #print axioms fresh_mass

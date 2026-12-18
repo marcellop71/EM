@@ -1,4 +1,5 @@
-import EM.Population.GeometricProducts
+import EM.Population.GeometricFloor
+import EM.Population.MultiplierEscape
 import EM.Population.GeometricSigns
 import DihedralGap
 
@@ -94,5 +95,17 @@ theorem eleven : 11 ∉ fresh 0 5 0 1 ∧ 11 ∈ fresh 3 5 0 1 ∧ seq 6 = 5 ∧
 #print axioms GeometricOrders.simple_core
 #print axioms GeometricOrders.pool_spec
 #print axioms PairRadical.many
+#print axioms GeometricSieve.sieve
+#print axioms GeometricMean.short_prefix
+#print axioms GeometricMean.subpower
+#print axioms GeometricFloor.mean_lower
+#print axioms GeometricFloor.prefix_needed
+#print axioms GeometricOverlap.shared_bound
+#print axioms GeometricOverlap.separates
+#print axioms PairRadical.separated_lengths
+#print axioms MultiplierEscape.coset_fiber
+#print axioms MultiplierEscape.escape
+#print axioms MultiplierEscape.weight_bound
+#print axioms MultiplierEscape.weakMullin_iff
 
 end GeometricExamples

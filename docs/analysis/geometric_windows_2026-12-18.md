@@ -1,6 +1,6 @@
 # Geometric sums on the greedy Euclid–Mullin orbit
 
-18 December 2026 · [Window averages](window_averages_2026-12-18.md) · [Earlier spectral bounds](pf1_tensor_2026-12-18.md)
+18 December 2026 · [Window averages](window_averages_2026-12-18.md) · [Earlier spectral bounds](pf1_tensor_2026-12-18.md) · [Shared-divisor estimates](geometric_sieve_2026-12-18.md)
 
 Write $P_n$ for the product of the selected primes through index $n$, starting at $P_0=2$. Put $E_n=P_n+1$, $p_n=\operatorname{minFac}(E_n)$, so $P_{n+1}=p_nP_n$. A prime is *missed* if it is never selected.
 

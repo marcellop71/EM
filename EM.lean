@@ -248,6 +248,11 @@ import EM.Population.GeometricSigns
 import EM.Population.GeometricDivisors
 import EM.Population.GeometricProducts
 import EM.Population.GeometricOrders
+import EM.Population.GeometricSieve
+import EM.Population.GeometricMean
+import EM.Population.GeometricFloor
+import EM.Population.GeometricOverlap
+import EM.Population.MultiplierEscape
 import EM.Population.SquarefreeSeed
 import EM.Population.AlmostAllGenMC
 import EM.Population.TransferStrategy
