@@ -1,6 +1,6 @@
 # What a missed prime costs in pair counts
 
-18 December 2026 · [Quadratic windows](quadratic_windows_2026-12-18.md) · [Lean checks](QuadraticExamples.lean)
+18 December 2026 · [Quadratic windows](quadratic_windows_2026-12-18.md) · [Lean checks](QuadraticExamples.lean) · [Geometric sums and common divisors](geometric_windows_2026-12-18.md)
 
 **The main open estimate concerns one explicit divisor sum on the orbit from 2.** A bound by any fixed multiple of its natural scale would prove Weak Mullin. A factor arbitrarily close to one would prove Mullin. The latter requires near-minimal collision counts at every fixed modulus. A separate test with a factor of two avoids that requirement.
 

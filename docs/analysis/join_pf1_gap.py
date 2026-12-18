@@ -27,6 +27,7 @@ imports, body = pf.split("/-!", 1)
 print(imports)
 print("""import OAI.NumberTheory.ABC.Main
 import Mathlib.NumberTheory.LucasPrimality
+import Mathlib.NumberTheory.Multiplicity
 import Mathlib.FieldTheory.Finite.Basic
 import Mathlib.Data.Nat.Squarefree
 import Mathlib.Data.Nat.Factorization.PrimePow
@@ -59,6 +60,8 @@ print("end SylvesterTower")
 population("PowerPredecessor", "open Finset Mullin", "/-- The exponent is an actual")
 population("PowerPredecessor", "/-- Every earlier prime-power selection", "/-- A proper power at a large")
 emit("Population/PowerPredecessor", "/-- The selected prime is 1 modulo q")
+population("GeometricOrders", "open Finset Mullin", "open GeometricCore")
+print("end GeometricOrders")
 gap = (HERE / "DihedralGap.lean").read_text()
 print(gap[gap.index("open Mullin EuclidClasses"):])
 print("""
@@ -110,6 +113,29 @@ theorem choice : ∃ N : ℕ, ∀ n ≥ N, ∀ b ℓ : ℕ, ℓ.Prime →
     Squarefree (prod n+1) ∧ PowerPredecessor.Choice ℓ n :=
   choice_before abc_input
 
+open GeometricOrders
+
+theorem fresh_mass : ∃ N : ℕ, ∀ n ≥ N, ∀ q : ℕ, 5 ≤ q → ∀ k m : ℕ, 0 < m →
+    (prod n + 1)^(m*q^(k+1)) ≤ (∏ r ∈ fresh n q k m, r)^5 :=
+  PairRadical.fresh_mass abc_input
+
+theorem layers : ∃ N : ℕ, ∀ n ≥ N, ∀ q : ℕ, 5 ≤ q → q.Prime → (∀ i, ¬ q ∣ prod i) →
+    ∀ k m : ℕ, 0 < m → (∃ i > n, seq (i+1) ∈ fresh n q k m ∧
+        prod (i+1) ≡ prod i [MOD q^(k+1)] ∧ PowerPredecessor.Choice q i) ∨
+      ((prod n + 1)^(m*q^(k+1)) ≤ (∏ r ∈ fresh n q k m, r)^5 ∧
+        ∀ r ∈ fresh n q k m, ∀ j, seq j ≠ r) :=
+  PairRadical.layers abc_input
+
+theorem many : ∃ N : ℕ, ∀ n ≥ N, ∀ q : ℕ, 5 ≤ q → q.Prime →
+    ∀ k D : ℕ, 0 < D → D+1 ≤ 10 * (pool n q k D).card :=
+  PairRadical.many abc_input
+
+#print axioms many
+#print axioms GeometricOrders.pool_spec
+#print axioms fresh_mass
+#print axioms layers
+#print axioms GeometricOrders.full_order
+#print axioms GeometricOrders.disjoint
 #print axioms choice
 #print axioms discarded
 #print axioms radical_lower

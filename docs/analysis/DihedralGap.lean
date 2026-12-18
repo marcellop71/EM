@@ -1,3 +1,4 @@
+import EM.Population.GeometricOrders
 import EM.Population.PowerPredecessor
 import EM.Population.SylvesterTower
 import Mathlib.NumberTheory.LucasPrimality
@@ -864,5 +865,138 @@ theorem choice_before (H : ABC) : ∃ N : ℕ, ∀ n ≥ N, ∀ b ℓ : ℕ, ℓ
     _ ≤ p * p^5 := Nat.mul_le_mul_left _ he5
     _ = _ := by ring
   exact (Nat.pow_lt_pow_right hp.one_lt (show 6 < 17 by decide)).not_ge hb'
+
+/-! ## Prime divisors of geometric sums outside a prescribed set
+
+Use the primitive sum 1 + (X^d - 1) = X^d from the repunit argument.
+B may depend on both X and d. Only its size matters.
+-/
+
+open GeometricOrders
+
+private theorem simple_le_outside {Y B : ℕ} (hB : 0 < B) :
+    simplePart Y ≤ B * outsideProduct Y B := by
+  have hp : 0 < outsideProduct Y B :=
+    prod_pos fun _ hr => (Nat.mem_primeFactors.mp (mem_filter.mp hr).1).1.pos
+  apply Nat.le_of_dvd (Nat.mul_pos hB hp)
+  refine prod_dvd_of_isRelPrime ?_ ?_
+  · intro r hr s hs hne
+    exact Nat.coprime_iff_isRelPrime.mp ((Nat.coprime_primes
+      (Nat.mem_primeFactors.mp (mem_filter.mp hr).1).1
+      (Nat.mem_primeFactors.mp (mem_filter.mp hs).1).1).mpr hne)
+  intro r hr
+  obtain ⟨hr,hs⟩ := mem_filter.mp hr
+  by_cases h : r ∣ B
+  · exact dvd_mul_of_dvd_left h _
+  exact dvd_mul_of_dvd_right (dvd_prod_of_mem id (mem_filter.mpr ⟨hr,hs,h⟩)) _
+
+/-- Uniform in the length and the excluded primes. The threshold is on
+the power, so this also applies to fixed bases and increasing lengths. -/
+theorem power_gap (H : ABC) : ∃ T : ℕ, ∀ X d B : ℕ, 1 < X → 0 < d → T ≤ X^d →
+    0 < B → (X^2 * B)^10 * (X^d)^2 ≤ (X^d)^9 →
+    X^d ≤ outsideProduct (X^d-1) B ^ 5 := by
+  obtain ⟨T,hT⟩ := outside H 18
+  refine ⟨T, ?_⟩
+  intro X d B hx hd ht hb hsize
+  let M := X^d
+  let Y := M-1
+  let U := outsideProduct Y B
+  have hm : 1 < M := Nat.one_lt_pow hd.ne' hx
+  have hy : 0 < Y := Nat.sub_pos_of_lt hm
+  have he : M = Y+1 := (Nat.sub_add_cancel hm.le).symm
+  have hc : M.Coprime Y := by rw [he]; exact (Nat.coprime_self_add_right.mpr
+      (Nat.coprime_one_right _)).symm
+  have hr : rad (Y*1*M) ≤ X * rad Y := by
+    apply rad_le (Nat.mul_pos (by omega) (rad_pos _))
+    intro p hp h
+    rw [mul_one] at h
+    rcases hp.dvd_mul.mp h with h|h
+    · exact dvd_mul_of_dvd_right (dvd_rad hp h hy) _
+    exact dvd_mul_of_dvd_left (hp.dvd_of_dvd_pow h) _
+  have hs : (X * rad Y)^2 ≤ X^2 * B * M * U := by
+    rw [mul_pow]
+    calc
+      _ ≤ X^2 * (M * (B * U)) := Nat.mul_le_mul_left _
+        ((square_rad Y hy).trans (Nat.mul_le_mul (Nat.sub_le _ _) (simple_le_outside hb)))
+      _ = _ := by ring
+  have hh : M^19 ≤ (X^2 * B)^10 * M^10 * U^10 := calc
+    M^19 ≤ (X * rad Y)^20 :=
+      (hT M Y 1 ht (by decide) hy he hc).trans (Nat.pow_le_pow_left hr _)
+    _ = ((X * rad Y)^2)^10 := by rw [← pow_mul]
+    _ ≤ (X^2 * B * M * U)^10 := Nat.pow_le_pow_left hs _
+    _ = _ := by rw [mul_pow, mul_pow]
+  have hm' : 0 < M := by omega
+  apply le_of_pow_le_pow_left₀ (by decide : (2:ℕ) ≠ 0) (Nat.zero_le (U^5))
+  apply Nat.le_of_mul_le_mul_left _ (pow_pos hm' 19)
+  calc
+    M^19 * M^2 ≤ (X^2 * B)^10 * M^10 * U^10 * M^2 := Nat.mul_le_mul_right _ hh
+    _ = (X^2 * B)^10 * M^2 * (M^10 * U^10) := by ring
+    _ ≤ M^9 * (M^10 * U^10) := Nat.mul_le_mul_right _ hsize
+    _ = M^19 * (U^5)^2 := by ring
+
+/-- For sufficiently late n there is one bound for all lengths m q^(k+1).
+The excluded primes include the previous layer and the entire Mersenne
+number used by the fixed divisor test. -/
+theorem fresh_mass (H : ABC) : ∃ N : ℕ, ∀ n ≥ N, ∀ q : ℕ, 5 ≤ q → ∀ k m : ℕ, 0 < m →
+    (prod n + 1)^(m*q^(k+1)) ≤ (∏ r ∈ fresh n q k m, r)^5 := by
+  obtain ⟨T,hT⟩ := power_gap H
+  refine ⟨T+1024, ?_⟩
+  intro n hn q hq k m hm
+  let E := prod n + 1
+  let X := E^(m*q^k)
+  let D := m*q^(k+1)
+  have hg := growing n
+  have he : 1024 ≤ E := by unfold E; omega
+  have hq' : 0 < q := by omega
+  have hd : 0 < D := Nat.mul_pos hm (pow_pos hq' _)
+  have hx : E ≤ X := Nat.le_self_pow (Nat.mul_pos hm (pow_pos hq' k)).ne' _
+  have hpos : 0 < X := by omega
+  have h2 := Nat.one_lt_pow hd.ne' (show 1 < (2:ℕ) by decide)
+  have hXD : E^D = X^q := by unfold D X; rw [pow_succ q k,← mul_assoc,pow_mul E (m*q^k) q]
+  change E^D ≤ outsideProduct (E^D-1) ((X-1)*(2^D-1)) ^ 5
+  rw [hXD]
+  refine hT X q ((X-1)*(2^D-1)) (by omega) hq' (le_trans (show T ≤ X by unfold E at *; omega)
+    (Nat.le_self_pow hq'.ne' _)) (Nat.mul_pos (by omega) (by omega)) ?_
+  have hB : X^2 * ((X-1) * (2^D-1)) ≤ X^3 * 2^D := by
+    rw [pow_succ X 2, mul_assoc]
+    exact Nat.mul_le_mul_left _ (Nat.mul_le_mul (Nat.sub_le _ _) (Nat.sub_le _ _))
+  have hl : (2:ℕ)^10 ≤ E := he
+  have hleft : (X^3)^10 ≤ (X^q)^6 := by
+    rw [← pow_mul X 3 10,← pow_mul X q 6]
+    exact Nat.pow_le_pow_right hpos (by omega)
+  have hright : ((2:ℕ)^D)^10 ≤ X^q := by
+    rw [← pow_mul,Nat.mul_comm D 10,pow_mul,← hXD]
+    exact Nat.pow_le_pow_left hl _
+  calc
+    _ ≤ (X^3 * 2^D)^10 * (X^q)^2 := Nat.mul_le_mul_right _ (Nat.pow_le_pow_left hB 10)
+    _ ≤ (X^q)^6 * X^q * (X^q)^2 := by
+      rw [mul_pow]
+      exact Nat.mul_le_mul_right _ (Nat.mul_le_mul hleft hright)
+    _ = (X^q)^9 := by ring
+
+/-- At a missing prime, each layer either gives a future branching step
+fixing P modulo the entire prime power, or consists entirely of missed
+primes, with a quantitative lower bound on their product. -/
+theorem layers (H : ABC) : ∃ N : ℕ, ∀ n ≥ N, ∀ q : ℕ, 5 ≤ q → q.Prime → (∀ i, ¬ q ∣ prod i) →
+    ∀ k m : ℕ, 0 < m → (∃ i > n, seq (i+1) ∈ fresh n q k m ∧
+        prod (i+1) ≡ prod i [MOD q^(k+1)] ∧ Choice q i) ∨
+      ((prod n + 1)^(m*q^(k+1)) ≤ (∏ r ∈ fresh n q k m, r)^5 ∧
+        ∀ r ∈ fresh n q k m, ∀ j, seq j ≠ r) := by
+  obtain ⟨N,hN⟩ := fresh_mass H
+  refine ⟨N, ?_⟩
+  intro n hn q hq hp ha k m hpos
+  by_cases h : ∃ r ∈ fresh n q k m, ∃ j, seq j = r
+  · obtain ⟨r,hr,(_|i),hj⟩ := h
+    · exact False.elim (outside_bag hr (hj ▸ seq_dvd_prod 0 n (Nat.zero_le _)))
+    obtain ⟨hi,hm,hc⟩ := selected hp hr hj (ha i)
+    exact .inl ⟨i,hi,hj.symm ▸ hr,hm,hc⟩
+  exact .inr ⟨hN n hn q hq k m hpos,fun r hr j hj => h ⟨r,hr,j,hj⟩⟩
+
+/-- For each fixed prime power, at least (D+1)/10 distinct primes
+occur across the first D multiples. -/
+theorem many (H : ABC) : ∃ N : ℕ, ∀ n ≥ N, ∀ q : ℕ, 5 ≤ q → q.Prime →
+    ∀ k D : ℕ, 0 < D → D+1 ≤ 10 * (pool n q k D).card := by
+  obtain ⟨N,hN⟩ := fresh_mass H
+  exact ⟨N,fun n hn q hq hp k D hD => pool_card hp hD (hN n hn q hq k)⟩
 
 end PairRadical

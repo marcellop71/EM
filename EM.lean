@@ -242,6 +242,12 @@ import EM.Population.WindowModuli
 import EM.Population.WindowEnergy
 import EM.Population.WindowDivisors
 import EM.Population.WindowLifting
+import EM.Population.GeometricWindows
+import EM.Population.GeometricCore
+import EM.Population.GeometricSigns
+import EM.Population.GeometricDivisors
+import EM.Population.GeometricProducts
+import EM.Population.GeometricOrders
 import EM.Population.SquarefreeSeed
 import EM.Population.AlmostAllGenMC
 import EM.Population.TransferStrategy
