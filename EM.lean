@@ -199,6 +199,9 @@ import EM.Population.ProfiniteHeadline
 import EM.Population.ReciprocalSum
 import EM.Population.RigidityMaster
 import EM.Population.SecondChance
+import EM.Population.SquareCofactor
+import EM.Population.PowerPredecessor
+import EM.Population.SilentChoices
 import EM.Population.SeedCapture
 import EM.Population.SeedTypes
 import EM.Population.SelectionLaw
@@ -231,6 +234,8 @@ import EM.Population.AdelicShadow
 import EM.Population.GreedyRigidity
 import EM.Population.EuclidClosed
 import EM.Population.FeedbackSelection
+import EM.Population.CofactorReset
+import EM.Population.RecordSteering
 import EM.Population.SquarefreeSeed
 import EM.Population.AlmostAllGenMC
 import EM.Population.TransferStrategy
