@@ -15,7 +15,7 @@
 reformulations, a composite floor, and population laws\\
 {\large (with a Lean~4 formalization)}}
 \author{Marcello Paris}
-\date{November 2026}
+\date{December 2026}
 
 \begin{document}
 \maketitle
@@ -74,7 +74,14 @@ a square modulo every prime factor of $E_{n+1}$; this gives
 an arithmetic rung $\mathrm{MC}\Rightarrow\mathrm{NoFrozen}\Rightarrow\Cinf$,
 a uniform dichotomy conjecture $\mathrm{GenMC}(m)\iff C(m)=0$ whose
 algebraic part is a theorem, an algebraic family of confined pairs next to
-the tower, and the fact that $4c_n-1$ is never a square.  (v)~\emph{Min versus max.}  Cox--van der
+the tower, and the fact that $4c_n-1$ is never a square.  (v)~\emph{A missed prime.}
+MC is equivalent to a mean bound, for every constant, on a count of primes
+dividing geometric sums of adjacent Euclid numbers; on short prefixes the
+count is proved almost linear and proved not linear.  $\Cinf$ is
+equivalent to infinitely many Euclid numbers with two distinct prime
+factors.  With a Brun--Titchmarsh bound from an external Lean library as
+a hypothesis, the primes modulo which every multiplier is a quadratic
+residue have a convergent reciprocal sum.  (vi)~\emph{Min versus max.}  Cox--van der
 Poorten's omission of~$5$ for the largest-prime-factor variant is
 machine-checked; under $\lpf$ capture is a residue-class condition, so no
 propagating congruence invariant blocks a prime.
@@ -179,6 +186,20 @@ seed reaches~$q$ somewhere in its factor tree; the analytic input,
 $\sum_{p\equiv a}1/p=\infty$, is itself machine-checked from Mathlib's
 $L(1,\chi)\ne0$, and Karamata's Tauberian theorem gives Mertens' theorem in
 progressions.
+
+\paragraph{A missed prime (\S\ref{sec:missed}).}  Three kinds of
+statement about the orbit of~$2$.  Unconditional restrictions: a
+proper-power Euclid number has prime exponent at least~$11$ and never
+follows a prime one, so $\Cinf$ is the same as infinitely many stages
+with two distinct prime factors; a head capture passes over a larger
+prime of odd multiplicity.  An exact reformulation: MC holds iff a count
+$C(D,s)$ of primes dividing geometric sums of adjacent Euclid numbers is
+$\le cD$ along a sequence for every $c>0$, one $c$ giving Weak Mullin,
+with proved bounds on both sides for short prefixes.  Bounds on sets of
+primes: under a Brun--Titchmarsh hypothesis discharged against an
+external library, the primes at which every multiplier is a quadratic
+residue have a convergent reciprocal sum.  None of these forces a visit
+to~$-1$ at a fixed prime.
 
 \paragraph{Min versus max (\S\ref{sec:minmax}).}  Cox--van der Poorten's
 omission of~$5$ for the largest-factor variant is machine-checked (a
@@ -568,6 +589,181 @@ S(x)\ge c\,\pi(x)\Rightarrow\RD$
 (\lean{EM/Population/CoverageLadder.lean}{coverage\_ladder}), not even the
 last rung being known.  None of this moves an open rung; it says where MC
 could fail and with what structure.
+
+\section{Restrictions on a missed prime}
+\label{sec:missed}
+
+This section is about the orbit of~$2$ under the hypothesis that some
+prime is missed, and about the set of missed primes.  It moves no open
+rung.  Write $p_n=a(n{+}1)=\lpf(E_n)$, $c_n=E_n/p_n$, and $h_n$ for the
+least prime not dividing~$P_n$; MC holds iff $p_n=h_n$ infinitely often
+(\lean{EM/Population/HeadDynamics.lean}{mullin\_iff\_head\_captured\_io}).
+\emph{Weak Mullin} says that the reciprocals of the missed primes have a
+finite sum.
+
+\subsection{Proper powers and square cofactors}
+
+\begin{theorem}[\lean{EM/Population/PowerPredecessor.lean}{exponent\_absent},
+\lean{EM/Population/PowerPredecessor.lean}{no\_power\_after\_prime},
+\lean{EM/Population/PowerPredecessor.lean}{exponent\_ge\_eleven},
+\lean{EM/Population/PowerPredecessor.lean}{branching\_iff}]
+If $E_n=b^\ell$ with $\ell$ prime, then $\ell\nmid P_n$, $\ell\ge11$, and
+$E_{n-1}$ is not prime.  Consequently $\Cinf$ holds iff infinitely many
+Euclid numbers have at least two distinct prime factors.
+\end{theorem}
+
+\begin{proof}[Sketch]
+If $\ell\mid P_n$ then $b\equiv1\pmod\ell$ and $\ell$ divides both factors
+of $P_n=(b-1)(1+b+\dots+b^{\ell-1})$, against squarefreeness.  A prime
+$r\mid P_n$ has $r\mid b-1$ or $\ell\mid r-1$.  The selections
+$p_i\not\equiv1\pmod\ell$ divide $b-1$, so the others carry a product
+exceeding $b^{\ell-1}$; each of them is a stage where $E_i$ has a second
+prime factor, and counting them gives $\ell\,2^k\le3^k$.  For the
+equivalence, a late composite prime power has such a stage shortly before
+it.
+\end{proof}
+
+\begin{theorem}[\lean{EM/Population/SquareCofactor.lean}{twice\_head\_le},
+\lean{EM/Population/SquareCofactor.lean}{capture\_nonsquare},
+\lean{EM/Population/SquareCofactor.lean}{reciprocal\_summable}]
+Let $n\ge1$.  If $c_n$ is a square then $2h_n\le p_n+3$; so at a capture
+$p_n=h_n$ some larger prime divides $E_n$ to an odd power.  The stages
+with square cofactor have $\sum1/p_n<\infty$, and hence RD holds iff it
+holds over the stages where $E_n$ has two distinct prime factors
+(\lean{EM/Population/SquareCofactor.lean}{rd\_iff\_branch}).
+\end{theorem}
+
+The first claim is quadratic reciprocity applied to $d=(p_n+3)/2$, at
+which $p_n$ is a non-residue while it is a residue at every earlier
+multiplier.
+
+\subsection{A mean cost equivalent to MC}
+
+For $d>0$ let $S_d(n)=\sum_{j<d}E_n^{\,j}$ and let $R_d(n)$ be the odd
+part of $S_d(n)/\gcd(S_d(n),d)$.  For an odd prime $p$ with $p-1\mid d$,
+$p\mid R_d(n)$ iff $p\nmid P_nE_n$
+(\lean{EM/Population/GeometricCore.lean}{dvd\_core\_iff}).  Let $H_d(t)$
+be the set of primes dividing $2^d-1$ and every $R_d(n)R_d(n+1)$ with
+$n\le t$, and $C(D,s)=\sum_{d\le D}|H_d(s(d))|$ for a choice of prefix
+lengths~$s$.
+
+\begin{theorem}[\lean{EM/Population/GeometricDivisors.lean}{mullin\_iff\_mean},
+\lean{EM/Population/GeometricDivisors.lean}{weakMullin\_of\_meanBound},
+\lean{EM/Population/GeometricMean.lean}{subpower},
+\lean{EM/Population/GeometricFloor.lean}{mean\_lower}]
+\label{thm:mean-cost}
+MC holds iff for every $c>0$ there are arbitrarily large $D$ and prefix
+lengths with $C(D,s)\le cD$; one fixed $c$ gives Weak Mullin.  With
+$m=\lfloor\sqrt{\log_2D}\rfloor$ and $s(d)\ge2m$,
+$C(D,s)\le D\,2^{4m+5}$.  If $16\le z\le D$ and $s(d)+2\le z$ then
+$C(D,s)/D\ge\log\log D-\log\log z-18$.
+\end{theorem}
+
+A missed prime $p$ lies in $H_d(t)$ at every multiple $d$ of $p-1$,
+which gives the first statement.  The upper bound is a larger
+sieve~\cite{Gallagher1971} on a box of products of early Euclid numbers
+(\lean{EM/Population/GeometricSieve.lean}{sieve}), the lower bound is
+Mertens.  Short prefixes therefore give an almost linear bound and cannot
+give a linear one: a bound $cD$ needs prefixes reaching stage
+$D^{\exp(-c-18)}$
+(\lean{EM/Population/GeometricFloor.lean}{prefix\_needed}).  At the
+multiples of $p-1$ a prime leaves $H_d$ exactly when it is selected.
+
+Two further sufficient conditions are stated on the orbit.  For every
+prime~$q$ a word of at most $2\lfloor\sqrt{2(q-1)}\rfloor+1$ nonzero
+cofactor residues forces capture from every position, and such blocks at
+the head at arbitrarily late stages give MC
+(\lean{EM/Population/CofactorReset.lean}{short\_reset},
+\lean{EM/Population/CofactorReset.lean}{mullin\_of\_resetAtHeads}).
+Among $2(q+1)$ stages at which $q$ is absent at least $6(q+1)$ ordered
+pairs $i\ne j$ have $q\mid(p_i\cdots p_{j-1}-1)(P_i+P_j+1)$, and one
+interval with fewer for each $q\ge5$ gives MC
+(\lean{EM/Population/QuadraticWindows.lean}{three\_matches},
+\lean{EM/Population/QuadraticWindows.lean}{mullin\_of\_sparseMatches}).
+Neither is known to hold.  If $q$ were missed, every finite safe walk
+modulo~$q$ would be realised arbitrarily late by a seed $2s$, $s$ prime,
+sharing a prefix with the orbit of~$2$ and then capturing~$q$
+(\lean{EM/Population/RecordSteering.lean}{if\_missed}), so an argument
+valid for all such seeds cannot decide.
+
+\subsection{Quadratic confinement and square classes}
+\label{sec:confined}
+
+The results of this subsection use two theorems of the Lean library of
+the OpenAI mathematics repository~\cite{OAIMath2026}: a Brun--Titchmarsh
+bound uniform in the modulus~\cite{MontgomeryVaughan1973}, written
+$\mathrm{BT}(C,B)$, and a joint radical bound for several marked points,
+written $\mathrm{JR}$.  That library pins another toolchain and is not a
+dependency.  Both are hypotheses here
+(\lean{EM/Population/QuadraticPattern.lean}{BrunTitchmarsh},
+\lean{EM/Population/JointRadical.lean}{JointBound}), discharged by a
+separate joint check described in \S\ref{sec:lean}.
+
+Call an odd prime $q$ \emph{confined} if $(a(i)/q)=1$ for all $i\ge1$.
+
+\begin{theorem}[\lean{EM/Population/QuadraticConfinement.lean}{summable},
+\lean{EM/Population/QuadraticConfinement.lean}{weakMullin\_iff}]
+\label{thm:confined}
+Assume $\mathrm{BT}(C,B)$.  Every finite set of confined primes has
+reciprocal sum at most $2\lceil B\rceil+8+128C/\log2$, and Weak Mullin
+holds iff the reciprocals of the missed primes that are not confined
+have a finite sum.
+\end{theorem}
+
+\begin{proof}[Sketch]
+By reciprocity a sign pattern on $a(1),\dots,a(k)$ is a condition on $q$
+modulo $M=4a(1)\cdots a(k)$ that selects a proportion $2^{-k}$ of the
+reduced classes
+(\lean{EM/Population/QuadraticPattern.lean}{good\_card}).  Since
+$M\le2^{2^{k+1}+1}$, at height $2^j$ one may take $k$ of order $\log j$,
+and the hypothesis gives $O(2^j/j^2)$ confined primes up to $2^j$
+(\lean{EM/Population/QuadraticConfinement.lean}{block}).
+\end{proof}
+
+A subgroup of $\FF_q^\times$ omitting $-1$ lies in the squares, so
+outside a set of primes with convergent reciprocal sum the multipliers
+generate a subgroup containing~$-1$
+(\lean{EM/Population/QuadraticConfinement.lean}{trichotomy}).  The same
+count holds for any thin family of sign patterns
+(\lean{EM/Population/QuadraticConfinement.lean}{pattern\_sum}); for
+instance the primes at which at most a quarter of the visible symbols
+have one sign
+(\lean{EM/Population/SignBalance.lean}{lopsided\_sum}).  At $q$ the
+method sees about $\log_2\log_2q$ multipliers, with product below
+$\sqrt q$, and the least missing prime is never confined: this is a
+statement about Weak Mullin and not about a visit to~$-1$.
+
+For Euclid numbers in place of multipliers one needs independent square
+classes, and Euclid numbers are not pairwise coprime ($139$ divides
+$E_3$ and $E_8$).  If a product of Euclid numbers over a set $T$ of
+stages is a square, then $|T|$ is even and the prime selected at the
+least stage of $T$ divides its Euclid number to an even power
+(\lean{EM/Population/QuadraticConfinement.lean}{even\_card},
+\lean{EM/Population/QuadraticConfinement.lean}{even\_valuation}).
+
+\begin{theorem}[\lean{EM/Population/JointRadical.lean}{few\_depleted},
+\lean{EM/Population/EuclidSquareClasses.lean}{every\_block},
+\lean{EM/Population/GeometricScreen.lean}{even\_cost}]
+\label{thm:square-classes}
+Assume $\mathrm{JR}$.  For fixed $A,\delta>0$ and every $N$, all but
+boundedly many stages $i\le N$ with $P_N\le P_i^A$ have
+$\prod\{r: r\,\|\,E_i,\ r\nmid P_N\}>P_i^{1-\delta}$.  For every $r$
+there is $L$ such that every block of $L$ consecutive stages contains
+$r$ Euclid numbers with independent square classes.  Assume also
+$\mathrm{BT}$.  If the test defining $H_d$ is strengthened by requiring
+$E_i^{\,d}\equiv1\pmod p$ whenever $E_i^2\le p$, the equivalence of
+Theorem~\ref{thm:mean-cost} persists
+(\lean{EM/Population/GeometricScreen.lean}{mullin\_iff}) and the part of
+the sum at index $(p-1)/\gcd(d,p-1)=2m$ is at most $KmD$, with one $K$
+for all~$m$.
+\end{theorem}
+
+The exceptional polynomial of the radical bound costs a bounded number
+of stages because all the points divide one integer, whose radical is
+paid for once.  The parity of the valuation of the selected prime in its
+own Euclid number stays open; the theorem does not need it.  There is no
+bound summable over all indices, and at index one a missed prime
+contributes at every multiple of $p-1$.
 
 \section{Population laws}
 \label{sec:population}
@@ -1045,6 +1241,18 @@ text is the reference.  Published results and open hypotheses are tagged
 registry (\code{registry/}); the open points are MC and its equivalents,
 the threshold hypotheses, and the floor ladder.
 
+Section~\ref{sec:confined} is the one place where a theorem of another
+library enters.  The two inputs are \code{Prop}s of this project with the
+body of the external theorem, and every result using them carries them as
+hypotheses; in that sense the statements above hold for the import
+closure.  The discharge is separate: scripts in
+\texttt{docs/analysis/} emit one file with the external import, the
+source text of the needed declarations, and the application of the
+external theorem, and that file compiles in the external library's
+environment (Lean~4.34.1) with the three standard axioms.  This step
+rests on a build of that library which we do not audit, and it is not
+part of the default build.
+
 The repository's long document is a technical report: the variants
 (factor tree, two-point, $\varepsilon$-perturbed, mixed, function field
 with the $\FF_5[t]$ refutation and with placeholders marked), the
@@ -1072,6 +1280,9 @@ prove, and the errors are the author's.
 \bibitem{EberlPaulsonPNT} M.~Eberl and L.\,C.~Paulson, The prime number theorem, \emph{Archive of Formal Proofs}, 2018; Isabelle/HOL theory \texttt{Mertens\_Theorems}. \url{https://www.isa-afp.org/entries/Prime_Number_Theorem.html}
 \bibitem{PNTplus} A.~Kontorovich, T.~Tao, et al., \emph{PrimeNumberTheoremAnd}, Lean~4 project, 2024--2026; file \texttt{PrimeNumberTheoremAnd/IEANTN/Mertens.lean}. \url{https://github.com/AlexKontorovich/PrimeNumberTheoremAnd}
 \bibitem{Mathlib41394} T.~Tao, \texttt{feat(NumberTheory/Mertens)}: the Mertens theorems, mathlib4 pull request \#41394, July 2026 (open at the time of writing). \url{https://github.com/leanprover-community/mathlib4/pull/41394}
+\bibitem{OAIMath2026} OpenAI, \emph{OpenAI math repository}: Lean formalizations accompanying a manuscript collection, commit \texttt{d8a83e95}, December 2026. \url{https://github.com/openai/math}
+\bibitem{MontgomeryVaughan1973} H.\,L.~Montgomery and R.\,C.~Vaughan, The large sieve, \emph{Mathematika} 20 (1973), 119--134.
+\bibitem{Gallagher1971} P.\,X.~Gallagher, A larger sieve, \emph{Acta Arith.}\ 18 (1971), 77--81.
 \end{thebibliography}
 
 \end{document}

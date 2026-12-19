@@ -195,6 +195,17 @@ The proof partitions $\mathbb{P} = A \cup M$ (appeared vs.\ missing),
 notes that both $\Sigma_A$ and $\Sigma_M$ converge under WM $+$ $\neg$RD,
 contradicting the divergence of $\sum_{p} 1/p$.
 
+Section~\ref{sec:missed} adds three statements about WM on the orbit
+of~$2$.  A mean bound $C(D,s) \le cD$ on a count of primes dividing
+geometric sums of adjacent Euclid numbers implies WM
+(Theorem~\ref{thm:mean-cost}), and so does a bound on a divisor sum over
+pairs of stages (Theorem~\ref{thm:divisor-sum}).  Under a
+Brun--Titchmarsh hypothesis, WM is equivalent to convergence over the
+missed primes modulo which some multiplier is a quadratic non-residue
+(Theorem~\ref{thm:confined}).  RD is equivalent to its restriction to
+the stages where the Euclid number has two distinct prime factors
+(\lean{EM/Population/SquareCofactor.lean}{rd\_iff\_branch}).
+
 \paragraph{Product divergence.}
 The negation of WM has a quantitative consequence: $\neg\mathrm{WM}$ gives
 $\sum_{q \in M} 1/(q{-}1) = \infty$, so the ``safe fraction'' product

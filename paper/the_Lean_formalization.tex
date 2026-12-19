@@ -9,7 +9,7 @@ certifies these results.
 
 \paragraph{Codebase Structure}
 
-The formalization uses Lean~4 with Mathlib~v4.33.0 across \EMFileCount~files
+The formalization uses Lean~4 with Mathlib~v4.35.0 across \EMFileCount~files
 totaling $\EMLineCount$~lines.  The dependency chain is linear, with
 three leaf modules:
 
@@ -69,6 +69,29 @@ The formalization draws on several Mathlib libraries:
 \item \textbf{Harmonic analysis}: Parseval's theorem for finite abelian
   groups, trigonometric exponentials, geometric series identities.
 \end{itemize}
+
+\subsection{Inputs from an External Library}
+\label{sec:external-lean}
+
+Section~\ref{sec:missed} uses four theorems of the OpenAI mathematics
+repository~\cite{OAIMath2026}, which pins Lean~4.34.1.  This project
+does not import that library.  Each input appears here as a \code{Prop}
+with the body of the external theorem
+(\lean{EM/Population/QuadraticPattern.lean}{BrunTitchmarsh},
+\lean{EM/Population/JointRadical.lean}{JointBound}, and the hypotheses
+\code{ABC} and \code{SpectralGap} of the companion file
+\texttt{docs/analysis/DihedralGap.lean}), and every result that uses it
+carries it as an explicit hypothesis.  The discharge is a separate step:
+the scripts \texttt{docs/analysis/join\_pf1\_*.py} emit a single file
+with the external import, the source text of the declarations needed
+from this project, and the application of the external theorem.  That
+file is compiled in the external library's environment and its
+conclusions report the three standard axioms.  The step depends on a
+build of the external library that this project neither controls nor
+audits, and it is not run by the default build or by continuous
+integration.  The statement ``zero \code{sorry}'' and the axiom gate
+refer to this project's own library, in which these inputs are
+hypotheses.
 
 \subsection{ANT Formalization Status}
 \label{sec:ant-formalization}
@@ -240,9 +263,9 @@ equidistribution problem---not a hypothesis weaker than MC.
 \toprule
 Lines of Lean code & $\EMLineCount$ \\
 Files & \EMFileCount \\
-Theorems/lemmas (top-level, live files) & $4{,}745$ \\
-Definitions (\code{def}/\code{abbrev}/\code{structure}/\code{inductive}/\code{class}) & $1{,}304$ \\
-Declarations walked by the axiom gate & $6{,}099$ \\
+Theorems/lemmas (top-level, live files) & $5{,}671$ \\
+Definitions (\code{def}/\code{abbrev}/\code{structure}/\code{inductive}/\code{class}) & $1{,}529$ \\
+Declarations walked by the axiom gate & $7{,}138$ \\
 \code{sorry} occurrences & \textbf{0} \\
 Registered open points & $25$ \\
 Mathlib version & v4.35.0 \\
@@ -250,7 +273,7 @@ Mathlib version & v4.35.0 \\
 \end{tabular}
 \end{center}
 
-\noindent\emph{How these are measured (2026-11-11).}  Lines and files
+\noindent\emph{How these are measured (2026-12-19).}  Lines and files
 are generated (\code{tools/gen\_codebase\_table.py}).  The theorem and
 definition counts are source-level counts of top-level declaration
 keywords in the live files (archive excluded).  The axiom gate
@@ -501,6 +524,24 @@ stable identifier independent of human naming.
 \quad Rogue character exists (avoidance $\Rightarrow$ linear char growth) & \proved & \code{rogue\_character\_exists}  & fb33ae79 \\
 \quad SVE contradicts avoidance & \proved & \code{sve\_contradicts\_avoidance}  & 5c0ee061 \\
 \quad $\neg$WM $\Rightarrow$ missing primes infinite & \proved & \code{not\_wm\_implies\_missing\_infinite}  & bdb83171 \\
+\midrule
+%%% ---- Missed primes ----
+\multicolumn{4}{l}{\emph{Restrictions on a missed prime (\S\ref{sec:missed}); BT, JR = external inputs carried as hypotheses (\S\ref{sec:external-lean})}} \\
+\quad $(\mathrm{C}\infty)$ $\Leftrightarrow$ infinitely many $E_n$ with two distinct prime factors & \proved & \code{PowerPredecessor.branching\_iff}  & \textrm{---} \\
+\quad No proper power after a prime Euclid number; exponent $\ge 11$ & \proved & \code{no\_power\_after\_prime}, \code{exponent\_ge\_eleven}  & \textrm{---} \\
+\quad Square cofactor $\Rightarrow$ $2\,\mathrm{head} \le p_n + 3$; such stages have $\sum 1/p_n < \infty$ & \proved & \code{twice\_head\_le}, \code{reciprocal\_summable}  & \textrm{---} \\
+\quad A short cofactor word forces capture from every position & \proved & \code{CofactorReset.short\_reset}  & \textrm{---} \\
+\quad A missed prime allows every safe continuation on nearby prime seeds & \proved & \code{RecordSteering.if\_missed}  & \textrm{---} \\
+\quad MC $\Leftrightarrow$ mean cost $C(D,s) \le cD$ for every $c$; one $c$ $\Rightarrow$ WM & \proved & \code{mullin\_iff\_mean}, \code{weakMullin\_of\_meanBound}  & \textrm{---} \\
+\quad $C(D,s) \le D\,2^{4m+5}$ on prefixes of length $2m$, $m = \lfloor\sqrt{\log_2 D}\rfloor$ & \proved & \code{GeometricMean.short\_prefix}  & \textrm{---} \\
+\quad $C(D,s)/D \ge \log\log D - \log\log z - 18$ on prefixes below $z$ & \proved & \code{GeometricFloor.mean\_lower}  & \textrm{---} \\
+\quad Multipliers escape small subgroups outside a thin set of primes & \proved & \code{MultiplierEscape.summable\_exceptional}  & \textrm{---} \\
+\quad BT $\Rightarrow$ confined primes have bounded reciprocal sum & \proved & \code{QuadraticConfinement.summable}  & \textrm{---} \\
+\quad BT $\Rightarrow$ (WM $\Leftrightarrow$ convergence over unconfined misses) & \proved & \code{QuadraticConfinement.weakMullin\_iff}  & \textrm{---} \\
+\quad BT $\Rightarrow$ lopsided sign prefixes are rare & \proved & \code{SignBalance.lopsided\_sum}  & \textrm{---} \\
+\quad JR $\Rightarrow$ few stages with depleted simple part & \proved & \code{JointRadical.few\_depleted}  & \textrm{---} \\
+\quad JR $\Rightarrow$ independent square classes in every long block & \proved & \code{EuclidSquareClasses.every\_block}  & \textrm{---} \\
+\quad JR, BT $\Rightarrow$ screened even-index cost $\le KmD$ & \proved & \code{GeometricScreen.even\_cost}  & \textrm{---} \\
 \midrule
 %%% ---- Open hypotheses ----
 \multicolumn{4}{l}{\emph{Open points of the registry (21, as of 2026-08-18) --- \openhyp\ = unproved; ``$\equiv$MC'' = equivalent to MC as a proposition (\code{walk\_layer\_equivalences})}} \\

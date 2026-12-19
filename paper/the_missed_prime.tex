@@ -1,0 +1,525 @@
+%% =========================================================================
+\section{Restrictions on a Missed Prime}
+\label{sec:missed}
+%% =========================================================================
+
+This section collects what is proved about the orbit of~$2$ itself under
+the hypothesis that some prime is missed, and what is proved about the
+set of missed primes.  None of it moves an open rung: Mullin's conjecture
+and $(\mathrm{C}\infty)$ are where they were.  The results are of three
+kinds.  Some are unconditional restrictions on Euclid numbers.  Some are
+exact reformulations of MC as a statement about one explicit arithmetic
+sum, with a proved upper bound and a proved lower bound on that sum.
+Some bound sets of primes in the reciprocal sum.  A fourth group uses
+theorems from an external Lean library, and Section~\ref{sec:external}
+says exactly how.
+
+Throughout, $P_n = \Prod{2}(n)$, $E_n = P_n + 1$,
+$p_n = a(n{+}1) = \operatorname{lpf}(E_n)$ and $c_n = E_n/p_n$, so
+$P_{n+1} = p_n P_n$.  The \emph{head} $h_n$ is the least prime not
+dividing $P_n$.  A prime is \emph{missed} if it is never selected.
+\emph{Weak Mullin} is the statement that the reciprocals of the missed
+primes have a finite sum.
+
+%% -------------------------------------------------------------------------
+\subsection{Proper Powers and Square Cofactors}
+\label{sec:powers}
+%% -------------------------------------------------------------------------
+
+\begin{theorem}[\lean{EM/Population/PowerPredecessor.lean}{exponent\_absent},
+\lean{EM/Population/PowerPredecessor.lean}{no\_power\_after\_prime},
+\lean{EM/Population/PowerPredecessor.lean}{exponent\_ge\_eleven},
+\lean{EM/Population/PowerPredecessor.lean}{six\_witnesses}]
+\label{thm:power-predecessor}
+Suppose $E_n = b^{\ell}$ with $\ell$ prime.  Then $\ell \nmid P_n$, so
+$\ell \ge h_n$; moreover $\ell \ge 11$, the number $E_{n-1}$ is not
+prime, and at least six earlier stages $i < n$ have
+$p_i \equiv 1 \pmod \ell$.
+\end{theorem}
+
+\begin{proof}[Sketch]
+If $\ell \mid P_n$ then $b \equiv b^\ell \equiv 1 \pmod \ell$ and $\ell$
+divides both factors of $P_n = (b-1)(1 + b + \dots + b^{\ell-1})$,
+against squarefreeness.  For a prime $r \mid P_n$ the order of $b$
+modulo~$r$ is $1$ or~$\ell$, so $r \mid b-1$ or $\ell \mid r-1$.  The
+selections with $p_i \not\equiv 1 \pmod \ell$ therefore divide $b-1$,
+and the others must supply a product exceeding $b^{\ell-1}$.  Each of
+them is a stage at which $E_i$ has a second prime factor, which bounds
+the growth of $P_i$ and gives $\ell\,2^k \le 3^k$ for their number~$k$.
+\end{proof}
+
+At a stage $i$ with $p_i \equiv 1 \pmod \ell$ and $\ell$ missing, the
+greedy choice leaves $P_i \bmod \ell$ unchanged while a larger prime
+factor of $E_i$ would have changed it
+(\lean{EM/Population/PowerPredecessor.lean}{witness\_choice}).
+
+\begin{corollary}[\lean{EM/Population/PowerPredecessor.lean}{branching\_iff}]
+\label{cor:branching}
+$(\mathrm{C}\infty)$ holds if and only if infinitely many Euclid numbers
+have at least two distinct prime factors.
+\end{corollary}
+
+So for infinitude on the orbit of~$2$ a composite stage and a stage with
+a genuine choice between distinct primes are the same thing.  Both sides
+stay open.
+
+\begin{theorem}[\lean{EM/Population/SquareCofactor.lean}{twice\_head\_le},
+\lean{EM/Population/SquareCofactor.lean}{capture\_nonsquare},
+\lean{EM/Population/SquareCofactor.lean}{reciprocal\_summable}]
+\label{thm:square-cofactor}
+Let $n \ge 1$.  If $c_n$ is a square then $2h_n \le p_n + 3$.  Hence at a
+head capture $p_n = h_n$ the cofactor is not a square: some prime larger
+than $h_n$ divides $E_n$ to an odd power.  The stages with square
+cofactor satisfy $\sum 1/p_n < \infty$.
+\end{theorem}
+
+\begin{proof}[Sketch]
+With $p = p_n$ and $c_n = s^2$, the residues of $E_n$ modulo $4$ and~$3$
+force $p \equiv 7 \pmod{12}$, and $p$ is a square modulo every earlier
+odd multiplier.  The odd number $d = (p+3)/2$ is $2$ modulo~$3$, and
+reciprocity gives $(p/d) = (-3/d) = -1$, so some prime factor of $d$ is
+not yet selected.  For the sum, the multipliers of any two such stages
+have a positive quadratic symbol in chronological order.  A second
+moment of $\sum_{r}(z/r)$ over products of three later multipliers
+bounds the number of such stages with $p_n < X$ by $O(X^{3/4})$.
+\end{proof}
+
+A prime-power Euclid number has a square cofactor, since $E_n \equiv 3
+\pmod 4$ forces an odd exponent.  The reciprocal sum $\sum 1/a(k)$
+therefore diverges if and only if it diverges over the stages where
+$E_n$ has two distinct prime factors
+(\lean{EM/Population/SquareCofactor.lean}{rd\_iff\_branch}).
+
+Under Weak Mullin, for every odd prime $q$ and every residue~$a$ the
+stages with $c_i \not\equiv a \pmod q$ carry divergent weight
+$\sum 1/p_i$
+(\lean{EM/Population/SilentChoices.lean}{cofactor\_escape}), and no
+autonomous tail occurs
+(\lean{EM/Population/SilentChoices.lean}{noAutonomousTail\_of\_weakMullin}).
+Weak Mullin is a hypothesis in both.
+
+%% -------------------------------------------------------------------------
+\subsection{Blocks That Force Capture}
+\label{sec:blocks}
+%% -------------------------------------------------------------------------
+
+Modulo a prime $q$ put $x_n = P_n$ and $g(x) = x(x+1)$.  The feedback
+identity $x_{n+1}c_n = g(x_n)$ lets the cofactor residues act on the
+numerators $z_n = g(x_n)$ by $z \mapsto g(z/c)$, with $0$ fixed, and
+$z_n = 0$ means that $q$ divides $P_n$ or $E_n$.
+
+\begin{theorem}[\lean{EM/Population/CofactorReset.lean}{short\_reset},
+\lean{EM/Population/CofactorReset.lean}{mullin\_of\_resetAtHeads}]
+\label{thm:reset}
+For every prime $q$ there is a word of at most
+$2\lfloor\sqrt{2(q-1)}\rfloor + 1$ nonzero residues which sends every
+starting numerator to~$0$.  If such words occur as blocks of consecutive
+cofactors at the current head at arbitrarily late stages, MC holds.
+\end{theorem}
+
+The word is chosen by the existence argument, two states coalescing
+under the letter $-(a+b)$.  Whether the orbit supplies such blocks is
+open.  In the other direction a missed prime bounds the variety of
+blocks: at most $(q-2)^{L+1}$ distinct blocks of $L$ consecutive
+nonzero cofactor residues occur
+(\lean{EM/Population/CofactorReset.lean}{block\_bound}).
+
+Varying the seed shows what such an argument has to use.  If $q$ were
+missed by the orbit of~$2$, then arbitrarily late there is a stage~$k$
+such that every finite safe walk modulo~$q$ after stage~$k$ is realised
+by a seed $2s$ with $s$ prime, which agrees with the orbit of~$2$ for
+its first $k$ multipliers and then captures~$q$
+(\lean{EM/Population/RecordSteering.lean}{if\_missed},
+\lean{EM/Population/RecordSteering.lean}{many\_nearby\_blocks}).  The
+greedy rule is used at every step of these seeds.  A statement that
+holds for all such seeds cannot separate a miss from a capture.
+
+\paragraph{Windows.}
+For a start $n$ and offset $k$ put
+$V_n(k) = p_n \cdots p_{n+k-1}\,E_{n+k}$.  Then
+$P_n V_n(k) = g(P_{n+k})$
+(\lean{EM/Population/QuadraticWindows.lean}{identity}).  If
+$q \nmid P_n$ one nonzero scale sends every nonzero observation
+$V_n(k) \bmod q$ into $g(\FF_q)\setminus\{0\}$, a set of at most
+$(q-1)/2$ elements.  The ratios $p_i E_{i+1}/E_i$ form a single rational
+sequence whose words of length $L$ are impossible before capture as soon
+as $2^L > (q-1)/2$
+(\lean{EM/Population/QuadraticWindows.lean}{exists\_outside}), and one
+impossible word per prime gives MC
+(\lean{EM/Population/QuadraticWindows.lean}{mullin\_of\_escapes}).  For
+ordinary multiplier residues no such test exists below length $q-2$
+(\lean{EM/Population/QuadraticWindows.lean}{safe\_raw}).  In pair form:
+among $2(q+1)$ stages at which $q$ is absent there are at least
+$6(q+1)$ ordered pairs $i \ne j$ with
+$q \mid (p_i\cdots p_{j-1} - 1)(P_i + P_j + 1)$
+(\lean{EM/Population/QuadraticWindows.lean}{three\_matches}), and one
+interval with fewer, for each prime $q \ge 5$, gives MC
+(\lean{EM/Population/QuadraticWindows.lean}{mullin\_of\_sparseMatches}).
+
+\paragraph{A divisor sum.}
+Write $d(i,j) = (p_i\cdots p_{j-1} - 1)(P_i + P_j + 1)$ for $i \le j$,
+symmetrically, and
+\[
+  D_X(M) = \sum_{0 \le i,j < M}\ \sum_{m \le X,\ m \mid d(i,j)} \varphi(m).
+\]
+
+\begin{theorem}[\lean{EM/Population/WindowDivisors.lean}{weakMullin\_of\_prefix},
+\lean{EM/Population/WindowDivisors.lean}{mullin\_of\_prefix}]
+\label{thm:divisor-sum}
+Suppose that for arbitrarily large $X$ there are arbitrarily large $M$
+with $D_X(M) \le (1+\delta)XM^2$.  Then every finite set $F$ of missed
+primes has $\prod_{p \in F}(1 + 1/p) \le 1 + \delta$, so Weak Mullin
+holds.  If this holds for every $\delta > 0$, MC holds.
+\end{theorem}
+
+No upper bound of this strength is proved.  The version for every
+$\delta$ is equivalent to near-minimal collision counts at every fixed
+modulus (\lean{EM/Population/WindowLifting.lean}{near\_mean\_iff}), which
+limits its appeal as a route to MC.  A relative test asks only for
+dispersion modulo~$q$ among pairs agreeing modulo some~$k$
+(\lean{EM/Population/WindowLifting.lean}{mullin\_of\_relative}).
+
+%% -------------------------------------------------------------------------
+\subsection{Geometric Sums and the Mean Cost}
+\label{sec:geometric}
+%% -------------------------------------------------------------------------
+
+For $d > 0$ let $S_d(n) = \sum_{j<d} E_n^{\,j}$ and let $R_d(n)$ be the
+odd part of $S_d(n)/\gcd(S_d(n), d)$.  For an odd prime $p$ with
+$p - 1 \mid d$,
+\[
+  p \mid R_d(n) \iff p \nmid P_n E_n
+\]
+(\lean{EM/Population/GeometricCore.lean}{dvd\_core\_iff}).  Consecutive
+Euclid numbers are coprime, so the pair $R_d(n)R_d(n+1)$ detects absence
+from the bag.
+
+\begin{theorem}[\lean{EM/Population/GeometricWindows.lean}{mullin\_iff\_noFixedDivisor},
+\lean{EM/Population/GeometricCore.lean}{mullin\_iff\_coprimePairs},
+\lean{EM/Population/GeometricSigns.lean}{mullin\_iff\_bands}]
+\label{thm:geometric-tests}
+MC is equivalent to each of the following.
+\begin{enumerate}[nosep]
+\item For each $d$, every prime dividing $S_d(n)S_d(n+1)$ for all $n$
+  divides~$d$.
+\item With $T_n = R_{n!}(n)$, there are coprime pairs $T_i, T_j$ with
+  $i < j$ and $i$ arbitrarily large.
+\item A two-observation sign test succeeds at arbitrarily late starts for
+  every band of primes $B < q \le 2B+1$.
+\end{enumerate}
+\end{theorem}
+
+Let $H_d(t)$ be the set of primes dividing $2^d - 1$ and every
+$R_d(n)R_d(n+1)$ for $n \le t$, and for a choice of prefix lengths
+$s(d)$ put $C(D,s) = \sum_{d=1}^{D}|H_d(s(d))|$.  A missed prime $p$
+lies in $H_d(t)$ for every multiple $d$ of $p-1$, whatever~$t$
+(\lean{EM/Population/GeometricDivisors.lean}{missed\_budget}).
+
+\begin{theorem}[\lean{EM/Population/GeometricDivisors.lean}{weakMullin\_of\_meanBound},
+\lean{EM/Population/GeometricDivisors.lean}{mullin\_iff\_mean}]
+\label{thm:mean-cost}
+If $C(D,s) \le cD$ for arbitrarily large $D$, the prefix lengths being
+free to depend on~$D$, then every finite set $F$ of missed primes has
+$\sum_{p \in F} 1/(p-1) \le c$, and Weak Mullin holds.  MC is equivalent
+to this bound for every $c > 0$.
+\end{theorem}
+
+Both directions of the size of $C(D,s)$ are known for short prefixes.
+
+\begin{theorem}[\lean{EM/Population/GeometricMean.lean}{subpower},
+\lean{EM/Population/GeometricFloor.lean}{mean\_lower},
+\lean{EM/Population/GeometricFloor.lean}{prefix\_needed}]
+\label{thm:mean-bounds}
+Let $m = \lfloor\sqrt{\log_2 D}\rfloor$.  If $s(d) \ge 2m$ for all
+$d \le D$ then $C(D,s) \le D\,2^{4m+5}$, and $C(D,s)^r \le D^{r+1}$ once
+$D \ge 2^{(9r+1)^2}$.  If $16 \le z \le D$ and $s(d) + 2 \le z$ for all
+$d \le D$ then
+\[
+  \frac{C(D,s)}{D} \ \ge\ \log\log D - \log\log z - 18 ,
+\]
+so a bound $C(D,s) \le cD$ forces $z \ge D^{\exp(-c-18)}$.
+\end{theorem}
+
+The upper bound is a larger-sieve argument~\cite{Gallagher1971}: for a
+set of $M \ge 2D$ distinct integers below $2^h$, the lengths $d \le D$ at
+which all of them are $d$-th roots of unity modulo~$p$, weighted by
+$\lfloor\log_2 p\rfloor$ and summed over~$p$, total at most $2Dh$
+(\lean{EM/Population/GeometricSieve.lean}{sieve}).  The sample is a box
+of products of the early Euclid numbers, distinct because the prime
+selected at a stage divides no later Euclid number.  The lower bound is
+Mertens: the primes in $(z, D]$ not yet selected by stage~$z$ each
+contribute at every multiple of $p-1$.  The early pairs therefore give
+an almost linear bound and cannot give a bounded mean.  At the multiples
+of $p-1$ a surviving prime leaves $H_d$ exactly when the sequence selects
+it, so no estimate of the other lengths changes the lower bound.
+
+The same sieve bounds confinement of the multipliers to small subgroups.
+
+\begin{theorem}[\lean{EM/Population/MultiplierEscape.lean}{summable\_exceptional},
+\lean{EM/Population/MultiplierEscape.lean}{escape}]
+\label{thm:multiplier-escape}
+For each $b \ge 0$ there is a set of primes with reciprocal sum at most
+$4\cdot 2^{-b}$ outside which, for all $k, N \ge 1$ with
+$2^{k^2 + 3N + 3k + 2 + b} \le p$ and every $1 \le d \le 2^{k^2}$, at
+most $k$ of the first $N$ multipliers share a $d$-th power modulo~$p$.
+With no exceptional set: a missed prime $p > 2^{k2^{2k+2}}$ has, for
+every subgroup of order at most $2^{k^2}$, one of the first $k+1$
+multipliers outside it.
+\end{theorem}
+
+This does not cover subgroups of index two.
+Section~\ref{sec:confined} does.
+
+%% -------------------------------------------------------------------------
+\subsection{Inputs from an External Library}
+\label{sec:external}
+%% -------------------------------------------------------------------------
+
+The remaining results use four theorems proved in the Lean library of
+the OpenAI mathematics repository~\cite{OAIMath2026}, at commit
+\texttt{d8a83e95}: a Brun--Titchmarsh bound uniform in the
+modulus~\cite{MontgomeryVaughan1973}, the abc inequality, a spectral
+inequality from that library's treatment of Beal's equation, and a joint
+radical bound for several marked points on the line.  That library pins
+a different Lean toolchain, and this project does not depend on it.
+
+Each input is therefore stated here as an explicit hypothesis, a
+\code{Prop} with the same body as the external theorem, and each result
+below is a theorem of this formalization \emph{from that hypothesis}.
+Separately, a script in the repository
+(\texttt{docs/analysis/join\_pf1\_quadratic.py},
+\texttt{join\_pf1\_radical.py}, \texttt{join\_pf1\_gap.py}) prints one
+Lean file containing the external import, the text of the needed
+declarations of this project, and an application of the external theorem
+to the hypothesis.  Compiled in the external library's environment, the
+resulting statements depend only on \code{propext},
+\code{Classical.choice} and \code{Quot.sound}.  This joint check used an
+existing build of the external library.  It is not an audit of that
+library, and it is outside the default build of this project.  The
+results of Sections~\ref{sec:confined} and~\ref{sec:joint-radical} are
+in the default build with the hypothesis visible; those of
+Section~\ref{sec:adjacent} live in companion files under
+\texttt{docs/analysis/}.
+
+%% -------------------------------------------------------------------------
+\subsection{Quadratic Confinement}
+\label{sec:confined}
+%% -------------------------------------------------------------------------
+
+Call an odd prime $q$ \emph{confined} if $(a(i)/q) = 1$ for every
+$i \ge 1$.  A confined prime is not in the sequence.  Let
+$\mathrm{BT}(C,B)$ be the statement that for $H/m \ge B$ the number of
+primes in $(x, x+H]$ in a residue class modulo~$m$ is at most
+$CH/(\varphi(m)\log(H/m))$
+(\lean{EM/Population/QuadraticPattern.lean}{BrunTitchmarsh}).
+
+\begin{theorem}[\lean{EM/Population/QuadraticConfinement.lean}{block},
+\lean{EM/Population/QuadraticConfinement.lean}{summable},
+\lean{EM/Population/QuadraticConfinement.lean}{weakMullin\_iff}]
+\label{thm:confined}
+Assume $\mathrm{BT}(C,B)$.  For $j \ge \max(8, 2\lceil B\rceil)$ the
+confined primes up to $2^j$ number at most $32C\,2^j/(j^2\log 2)$.  Every
+finite set of confined primes has reciprocal sum at most
+$2\lceil B\rceil + 8 + 128C/\log 2$.  Weak Mullin holds if and only if
+the reciprocals of the missed primes that are not confined have a finite
+sum.
+\end{theorem}
+
+\begin{proof}[Sketch]
+Fix $k$ and signs $\sigma_1,\dots,\sigma_k$.  By quadratic reciprocity
+the condition $(a(i)/q) = \sigma_i$ for $i \le k$ is a condition on $q$
+modulo $M = 4a(1)\cdots a(k)$.  Each multiplier halves the admissible
+classes, by the Chinese remainder theorem and the vanishing of the sum
+of the quadratic character, which leaves a proportion $2^{-k}$ of the
+reduced classes
+(\lean{EM/Population/QuadraticPattern.lean}{classes\_card},
+\lean{EM/Population/QuadraticPattern.lean}{totient\_modulus}).  The
+hypothesis in each class gives at most $CX/(2^k\log(X/M))$ such primes
+up to~$X$ (\lean{EM/Population/QuadraticPattern.lean}{good\_card}).  The
+bound $E_n \le 3^{2^n}$ gives $M \le 2^{2^{k+1}+1}$, so at $X = 2^j$ one
+may take $k = \lfloor\log_2 j\rfloor - 3$, with $M \le 2^{j/2}$ and
+$2^k > j/16$.  Sum over dyadic blocks.
+\end{proof}
+
+A subgroup of $\FF_q^\times$ that omits $-1$ has odd order and lies in
+the squares.  A confined prime $q \equiv 7 \pmod 8$ is missed, since the
+walk stays among the squares
+(\lean{EM/Population/QuadraticConfinement.lean}{missed}), and every odd
+prime is confined, or selected, or has a multiplier with
+$a(i)^{(q-1)/2} = -1$
+(\lean{EM/Population/QuadraticConfinement.lean}{trichotomy}).  So
+outside a set of primes with convergent reciprocal sum the subgroup
+generated by the multipliers contains $-1$.
+
+The argument applies to any family of sign patterns.  If each height $j$
+is given a family $\Phi_j$ of patterns on the first
+$k(j) = \lfloor\log_2 j\rfloor - 3$ multipliers, the primes in
+$[2^{j-1}, 2^j)$ following some pattern of $\Phi_j$ have reciprocal sum
+at most
+$2\lceil B\rceil + 8 + (4C/\log 2)\sum_j |\Phi_j|/(j\,2^{k(j)})$
+(\lean{EM/Population/QuadraticConfinement.lean}{pattern\_sum}).  For
+instance the primes at which at most a quarter of the visible symbols
+have a given sign, none vanishing, have reciprocal sum at most
+$2\lceil B\rceil + 8 + 52C/\log 2$
+(\lean{EM/Population/SignBalance.lean}{lopsided\_sum}).
+
+\begin{remark}[Scope]
+\label{rem:confined-scope}
+At a prime $q$ the argument sees about $\log_2\log_2 q$ multipliers,
+whose product is below $\sqrt q$: the walk has not yet been reduced
+modulo~$q$, and nothing about a visit to $-1$ follows.  The least
+missing prime is never confined, since the primes below it generate
+$\FF_q^\times$ (\lean{EM/Equidist/Bootstrap.lean}{prime\_residue\_escape}).
+Theorem~\ref{thm:confined} is a statement about Weak Mullin.
+\end{remark}
+
+%% -------------------------------------------------------------------------
+\subsection{The Joint Radical and Square Classes of Euclid Numbers}
+\label{sec:joint-radical}
+%% -------------------------------------------------------------------------
+
+The count of Section~\ref{sec:confined} for symbols of the Euclid
+numbers themselves needs their square classes to be independent.
+Euclid numbers are not pairwise coprime: $139$ divides $E_3$ and~$E_8$.
+Unconditionally, if a product of Euclid numbers over a finite set $T$ of
+stages is a square, then $|T|$ is even and the prime selected at the
+least stage $a$ of $T$ divides $E_a$ to an even power
+(\lean{EM/Population/QuadraticConfinement.lean}{even\_card},
+\lean{EM/Population/QuadraticConfinement.lean}{even\_valuation}).  The
+parity of that valuation is open.
+
+Let $\mathrm{JR}$ be the following consequence of the external joint
+radical bound.  For every $k$ and $\eta > 0$ there are a nonzero
+polynomial $F$ in $k$ variables and a constant~$C$ such that, for
+positive integers $x_1,\dots,x_k$ with $F(-x_1,\dots,-x_k) \ne 0$ and any
+$R$ divisible by every prime of every $x_j(x_j+1)$,
+$(1-\eta)\sum_j \log x_j \le \log R + C$
+(\lean{EM/Population/JointRadical.lean}{JointBound}).  For an integer
+$M$ write $S_M(y)$ for the product of the primes dividing $y$ exactly
+once and not dividing~$M$.
+
+\begin{theorem}[\lean{EM/Population/JointRadical.lean}{few\_divisors},
+\lean{EM/Population/JointRadical.lean}{few\_depleted}]
+\label{thm:few-depleted}
+Assume $\mathrm{JR}$ and fix $A, \delta > 0$.  There is a bound
+$B(A,\delta)$ such that for every $M > 0$ at most $B$ divisors $x$ of
+$M$ satisfy $M \le x^A$ and $S_M(x+1) \le x^{1-\delta}$.  In particular,
+for every~$N$, at most $B$ stages $i \le N$ with $P_N \le P_i^A$ have
+$S_{P_N}(E_i) \le P_i^{1-\delta}$.
+\end{theorem}
+
+The exceptional polynomial costs only a bounded number of divisors, by
+Schwartz--Zippel on a grid, because all the points divide the one
+integer~$M$ and its radical is paid for once.  Applying the abc
+inequality at each stage separately would pay for the running product
+each time.
+
+Write $E_i = \alpha_i^2\beta_i$ with $\beta_i$ squarefree.  Since
+$E_i \equiv 3 \pmod 4$, $\beta_i > 1$.
+
+\begin{theorem}[\lean{EM/Population/EuclidSquareClasses.lean}{large\_kernel},
+\lean{EM/Population/EuclidSquareClasses.lean}{every\_block},
+\lean{EM/Population/EuclidSquareClasses.lean}{height\_rank}]
+\label{thm:square-classes}
+Assume $\mathrm{JR}$.
+\begin{enumerate}[nosep]
+\item There is $L \ge 2$ such that every block of $L$ consecutive stages
+  starting at $n$ contains a stage $i$ with $\beta_i^{\,L} > P_n$.
+\item For every $r$ there is $L$ such that every block of $L$
+  consecutive stages contains $r$ stages whose Euclid numbers have
+  independent square classes.
+\item There is $D \ge 2$ such that for every $r$ some $r$ stages have
+  independent square classes and $2\prod E_i \le 2^{D^r}$.
+\end{enumerate}
+\end{theorem}
+
+So independence holds in bounded time and at a bounded height, without
+deciding the parity of the valuation at the selected prime, which may
+drop out of $\beta_i$ altogether.
+
+\begin{theorem}[\lean{EM/Population/EuclidPatterns.lean}{summable},
+\lean{EM/Population/GeometricScreen.lean}{even\_cost},
+\lean{EM/Population/GeometricScreen.lean}{mullin\_iff}]
+\label{thm:screen}
+Assume $\mathrm{JR}$ and $\mathrm{BT}(C,B)$ for some $C > 0$, $B > 1$.
+For any prescription of signs $\tau_{j,i}$, the odd primes $q$ with
+$(E_i/q) = \tau_{\lfloor\log_2 q\rfloor, i}$ whenever $E_i^2 \le q$ have
+a convergent reciprocal sum.  Strengthen the test defining $H_d$ by also
+requiring $E_i^{\,d} \equiv 1 \pmod p$ whenever $E_i^2 \le p$.  The
+strengthened sum still characterises MC as in
+Theorem~\ref{thm:mean-cost}, and its part of index
+$2m = (p-1)/\gcd(d, p-1)$ is at most $KmD$, with one constant $K$ for
+all $m \ge 1$ and all prefix lengths.
+\end{theorem}
+
+The bound uses the extra test.  The original pair test asks for one
+square in each adjacent pair at even index
+(\lean{EM/Population/GeometricIndex.lean}{pair\_square}), and
+independent square classes of single Euclid numbers need not give
+independent pairs.  There is no bound summable over all indices, and at
+index one a missed prime still contributes at every multiple of $p-1$.
+
+%% -------------------------------------------------------------------------
+\subsection{Adjacent Euclid Numbers}
+\label{sec:adjacent}
+%% -------------------------------------------------------------------------
+
+The following are checked by the joint files of
+Section~\ref{sec:external} and by the companion file
+\texttt{docs/analysis/DihedralGap.lean}, which takes the abc inequality
+and the spectral inequality as hypotheses and certifies the first eleven
+terms of the sequence.  They are not in the default build.
+
+\begin{itemize}[nosep]
+\item Two consecutive Euclid numbers are never both proper powers.  The
+  stage before a proper power has two distinct prime factors, and the
+  stage after has a prime of multiplicity at most three (spectral
+  inequality; \code{no\_adjacent}, \code{branch\_before},
+  \code{low\_order\_next}).
+\item At every $n$ one of $E_n, E_{n+1}$ has a prime of multiplicity at
+  most six, and for all large $n$ of multiplicity at most two (spectral
+  inequality, abc; \code{every\_pair}, \code{late\_pair}).
+\item For all large $n$, if $E_{n+1}$ is $8$-full then the product of
+  the primes $r > p_n$ dividing $E_n$ exactly once exceeds $\sqrt{E_n}$
+  (abc; \code{passed\_before}).
+\item For all large $n$ and every prime $q \ge 5$, every $Q = q^{k+1}$
+  and $D \ge 1$, at least $(D+1)/10$ primes $r < E_n^{DQ}$ have
+  $r \equiv 1 \pmod Q$ and $v_r(E_n^{\,r-1} - 1) = 1$.  If $q$ is
+  missed, each of them is missed, or is selected at a later step that
+  fixes the walk modulo~$Q$ while a larger available prime would have
+  changed it modulo~$q$ (abc;
+  \lean{EM/Population/GeometricOrders.lean}{pool\_spec}, \code{many}).
+\end{itemize}
+
+The thresholds are not explicit.  The external library also proves the
+abc inequality with an explicit constant, a tower so high that it would
+give these statements a starting index of no practical meaning.
+
+%% -------------------------------------------------------------------------
+\subsection{What These Results Leave Open}
+\label{sec:missed-open}
+%% -------------------------------------------------------------------------
+
+Mullin's conjecture is equivalent to infinitely many captures of the
+head
+(\lean{EM/Population/HeadDynamics.lean}{mullin\_iff\_head\_captured\_io}).  At a fixed head $q$ that requires a
+visit $P_n \equiv -1 \pmod q$, and nothing above forces one.  Every
+count in this section is a count of primes in an interval or an average
+over moduli, and each can thin an exceptional set.  The restrictions on
+multiplicities and on square classes are all satisfied by a tail of
+prime Euclid numbers.  The exact reformulations
+(Theorems~\ref{thm:geometric-tests} and~\ref{thm:mean-cost}) move the
+difficulty to the decrease of $H_d(t)$ between two long prefixes, which
+at the multiples of $p-1$ is the selection of~$p$.
+
+Three questions are precise.
+\begin{enumerate}[nosep]
+\item Does the selected prime divide its Euclid number to an odd power
+  at a positive proportion of stages?
+\item Is $C(D,s) \le cD$ along an unbounded sequence for some fixed $c$
+  and some prefix lengths?  By Theorem~\ref{thm:mean-bounds} the
+  prefixes must reach stage $D^{\exp(-c-18)}$.
+\item Is there, for each prime $q \ge 5$, one interval of $2(q+1)$
+  stages with fewer than $6(q+1)$ matching pairs?
+\end{enumerate}
+The second gives Weak Mullin and the third gives MC.
