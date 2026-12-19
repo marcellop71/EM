@@ -263,6 +263,8 @@ import EM.Population.TowerRadical
 import EM.Population.PrimeRun
 import EM.Population.CubicDescent
 import EM.Population.TowerHits
+import EM.Population.CubeWitness
+import EM.Population.CubeCofactor
 import EM.Population.EuclidSquareClasses
 import EM.Population.EuclidPatterns
 import EM.Population.GeometricScreen
