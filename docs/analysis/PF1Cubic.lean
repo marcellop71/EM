@@ -169,3 +169,236 @@ theorem criterion (m q d b : ℕ) (hm : 3 ∣ m) (hq : q.Prime)
 end PF1Cubic
 
 #print axioms PF1Cubic.criterion
+
+/-! Cubic characters at arbitrary norms, retaining multiplicities modulo three. -/
+namespace PF1Cubic
+open OAI.CubicFirstMoment
+
+private theorem symbol_omega {p : Eisenstein} (hp : primary p) :
+    3 ∣ normNat p - 1 ∧ cubicSymbol p omegaE = omega ^ ((normNat p - 1)/3) := by
+  apply primary_induction (b := p) ?_ ?_ hp
+  · rw [cubicSymbol_one_lower,show normNat 1 = 1 from map_one normNatHom]
+    simp
+  intro r b hr hb ih
+  have he : cubicSymbolAtPrime r omegaE = omega ^ ((normNat r - 1)/3) := by
+    let j := (normNat r - 1)/3
+    have hω : omega ^ (j%3) = omega ^ j := by
+      simpa only [omega_primitive.eq_orderOf.symm] using pow_mod_orderOf omega j
+    have hE : omegaE ^ (j%3) = omegaE ^ j := by
+      simpa only [omegaE_primitive.eq_orderOf.symm] using pow_mod_orderOf omegaE j
+    exact (cubicSymbol_euler_value hr ((residue_omega_primitive hr).isUnit (by decide))
+      ⟨j%3,by omega⟩ (congrArg _ hE.symm)).trans hω
+  obtain ⟨x,hx⟩ := primaryPrime_norm_sub_one_dvd_three hr
+  obtain ⟨⟨y,hy⟩,hs⟩ := ih
+  have h1 := normNat_ne_zero hr.2.ne_zero
+  have h2 := normNat_ne_zero (primary_ne_zero hb)
+  have hn : normNat r * normNat b - 1 = 3*(x+y+3*(x*y)) := by
+    rw [show normNat r = 3*x+1 by omega,show normNat b = 3*y+1 by omega]
+    exact Nat.sub_eq_of_eq_add (by ring)
+  rw [normNat_mul,hn,cubicSymbol_mul_lower hr.2.ne_zero (primary_ne_zero hb),
+    cubicSymbol_prime hr,he,hs,hx,hy]
+  refine ⟨dvd_mul_right _ _,?_⟩
+  rw [Nat.mul_div_cancel_left _ (by decide : 0 < 3),
+    Nat.mul_div_cancel_left _ (by decide : 0 < 3),
+    Nat.mul_div_cancel_left _ (by decide : 0 < 3),
+    pow_add _ (x+y),pow_mul,omega_cube,one_pow,mul_one,pow_add]
+
+private theorem split_norm {r : Eisenstein} (hr : primaryPrime r)
+    (hc : ¬r ∣ conjugate r) : (normNat r).Prime := by
+  have h2 : 2 ≤ normNat r := by
+    have hn := normNat_ne_zero hr.2.ne_zero
+    have h1 : normNat r ≠ 1 := fun h => hr.2.not_isUnit
+      (isUnit_of_norm_eq_one (by rw [← normNat_cast,h,Nat.cast_one]))
+    omega
+  have hd (x : ℕ) (hx : r ∣ (x:Eisenstein)) : normNat r ∣ x := by
+    have hu : conjugate r ∣ (x:Eisenstein) := by simpa using map_dvd conjugate hx
+    obtain ⟨a,ha⟩ := hu
+    rw [ha] at hx
+    have hb := (hr.2.dvd_mul.mp hx).resolve_left hc
+    have hv : (normNat r : Eisenstein) ∣ (x:Eisenstein) := by
+      rw [normNat_cast_eq_mul_conjugate,ha,mul_comm r]
+      exact mul_dvd_mul_left _ hb
+    have hw := map_dvd normNatHom hv
+    have hcast (y : ℕ) : normNatHom (y:Eisenstein) = y^2 := by
+      apply Nat.cast_injective (R := Eisenstein)
+      change (normNat (y:Eisenstein) : Eisenstein) = _
+      rw [normNat_cast_eq_mul_conjugate,map_natCast,Nat.cast_pow,sq]
+    rw [hcast,hcast] at hw
+    exact (Nat.pow_dvd_pow_iff (by decide : 2 ≠ 0)).mp hw
+  refine Nat.prime_def_lt'.mpr ⟨h2,?_⟩
+  rintro a ha hlt ⟨b,hb⟩
+  have hu : r ∣ (a:Eisenstein)*b := by
+    rw [← Nat.cast_mul,← hb,normNat_cast_eq_mul_conjugate]
+    exact dvd_mul_right _ _
+  rcases hr.2.dvd_mul.mp hu with h|h
+  · exact hlt.not_ge (Nat.le_of_dvd (by omega) (hd _ h))
+  have hpos : 0 < b := Nat.pos_of_ne_zero (by intro he; rw [he,mul_zero] at hb; omega)
+  have := Nat.le_of_dvd hpos (hd _ h)
+  nlinarith
+
+private theorem find_factor {p v : Eisenstein} (hp : primary p) (h : cubicSymbol p v ≠ 1) :
+    ∃ r : Eisenstein, primaryPrime r ∧ r ∣ p ∧ cubicSymbolAtPrime r v ≠ 1 := by
+  revert h
+  apply primary_induction (b := p) ?_ ?_ hp
+  · exact fun h => (h (cubicSymbol_one_lower v)).elim
+  intro r b hr hb ih h
+  by_cases he : cubicSymbolAtPrime r v = 1
+  · rw [cubicSymbol_mul_lower hr.2.ne_zero (primary_ne_zero hb),cubicSymbol_prime hr,
+      he,one_mul] at h
+    obtain ⟨s,hs,hd,hn⟩ := ih h
+    exact ⟨s,hs,dvd_mul_of_dvd_right hd _,hn⟩
+  exact ⟨r,hr,dvd_mul_right _ _,he⟩
+
+/-- If a contributing prime occurs at least three times, peel off
+three copies. The global character does not change. -/
+private theorem extract {v : Eisenstein} (n : ℕ) (p : Eisenstein)
+    (hp : primary p) (hn : normNat p = n)
+    (hc : ∀ r : Eisenstein, primaryPrime r → r ∣ p → ¬r ∣ conjugate p)
+    (hz : cubicSymbol p v ≠ 0) (h : cubicSymbol p v ≠ 1) :
+    ∃ r : Eisenstein, primaryPrime r ∧ (normNat r).Prime ∧ normNat r ∣ n ∧
+      ¬3 ∣ n.factorization (normNat r) ∧ cubicSymbolAtPrime r v ≠ 1 ∧
+      IsUnit (Ideal.Quotient.mk (modulus r) v) := by
+  induction n using Nat.strong_induction_on generalizing p with
+  | h n ih =>
+    obtain ⟨r,hr,hd,hs⟩ := find_factor hp h
+    have hu : IsUnit (Ideal.Quotient.mk (modulus r) v) := by
+      by_contra hu
+      obtain ⟨a,ha⟩ := hd
+      rw [ha,cubicSymbol_mul_lower hr.2.ne_zero
+        (primary_ne_zero (primary_of_mul hr.1 (ha ▸ hp))),cubicSymbol_prime hr] at hz
+      simp [cubicSymbolAtPrime,hu] at hz
+    have hq := split_norm hr (fun he => hc r hr hd (he.trans (map_dvd conjugate hd)))
+    have hd' : normNat r ∣ n := hn ▸ (show normNat r ∣ normNat p from map_dvd normNatHom hd)
+    by_cases h3 : 3 ∣ n.factorization (normNat r)
+    · have hpos : n ≠ 0 := hn ▸ normNat_ne_zero (primary_ne_zero hp)
+      have hd3 := (hq.pow_dvd_iff_le_factorization hpos).mpr
+        (Nat.le_of_dvd (hq.factorization_pos_of_dvd hpos hd') h3)
+      have hr3 : r^3 ∣ p := by
+        apply hr.2.pow_dvd_of_dvd_mul_right 3 (hc r hr hd)
+        have hw : ((normNat r : Eisenstein)^3) ∣ (n:Eisenstein) := by
+          rw [← Nat.cast_pow]
+          exact map_dvd (Nat.castRingHom Eisenstein) hd3
+        rw [← hn,normNat_cast_eq_mul_conjugate p] at hw
+        exact (pow_dvd_pow_of_dvd (show r ∣ (normNat r:Eisenstein) by
+          rw [normNat_cast_eq_mul_conjugate]; exact dvd_mul_right _ _) 3).trans hw
+      obtain ⟨b,hb⟩ := hr3
+      have hb' : primary b := by
+        refine primary_of_mul ?_ (hb ▸ hp)
+        rw [primary_iff_residue_one,map_pow,(primary_iff_residue_one r).mp hr.1,one_pow]
+      have hbn := normNat_ne_zero (primary_ne_zero hb')
+      have hnr : normNat (r^3) = normNat r ^ 3 := map_pow normNatHom _ _
+      rw [hb,normNat_mul,hnr] at hn
+      have hlt : normNat b < n := by
+        rw [← hn]
+        exact lt_mul_of_one_lt_left (Nat.pos_of_ne_zero hbn) (one_lt_pow₀ hq.one_lt (by decide))
+      have hs3 : cubicSymbol (r^3) v = 1 := by
+        rw [show r^3 = r*r*r by ring,cubicSymbol_mul_lower
+          (mul_ne_zero hr.2.ne_zero hr.2.ne_zero) hr.2.ne_zero,
+          cubicSymbol_mul_lower hr.2.ne_zero hr.2.ne_zero,cubicSymbol_prime hr]
+        convert cubicSymbolAtPrime_unit_cube hr hu using 1
+        ring
+      rw [hb,cubicSymbol_mul_lower (pow_ne_zero _ hr.2.ne_zero) (primary_ne_zero hb'),
+        hs3,one_mul] at hz h
+      have hbp : b ∣ p := hb ▸ (dvd_mul_left b (r^3))
+      obtain ⟨s,hs',hsq,hsd,hs3',hsv,hsu⟩ := ih (normNat b) hlt b hb' rfl
+        (fun s hs hsb he => hc s hs (hsb.trans hbp) (he.trans (map_dvd conjugate hbp))) hz h
+      refine ⟨s,hs',hsq,?_,?_,hsv,hsu⟩
+      · rw [← hn]; exact dvd_mul_of_dvd_right hsd _
+      rw [← hn,Nat.factorization_mul (pow_ne_zero _ hq.ne_zero) hbn,Nat.factorization_pow,
+        Finsupp.add_apply,Finsupp.smul_apply,smul_eq_mul]
+      omega
+    exact ⟨r,hr,hq,hd',h3,hs,hu⟩
+
+private theorem supported {p : Eisenstein} (hp : primary p) {d j : ℕ} (h3 : ¬3 ∣ d)
+    (hd : (d:Eisenstein) ∣ (p-1)^j) : cubicSymbol p (d:Eisenstein) = 1 := by
+  have aux (v : Eisenstein) (hv : primary v) (hdv : v ∣ (p-1)^j) : cubicSymbol p v = 1 := by
+    rw [cubic_reciprocity hp hv]
+    apply Eq.trans _ (symbol_one hv)
+    apply cubicSymbol_congr_prime_divisors
+    intro r hr
+    exact (UniqueFactorizationMonoid.prime_of_normalized_factor r hr).dvd_of_dvd_pow
+      ((UniqueFactorizationMonoid.dvd_of_mem_normalizedFactors hr).trans hdv)
+  rcases (by omega : d%3 = 1 ∨ d%3 = 2) with h|h
+  · have h' : (d:Eisenstein) = 3 * (↑(d/3):Eisenstein) + 1 := by
+      exact_mod_cast (show d = 3 * (d/3) + 1 by omega)
+    exact aux _ (by rw [primary,h',add_sub_cancel_right]; exact dvd_mul_right _ _) hd
+  rw [← cubicSymbol_neg hp]
+  have h' : (d:Eisenstein) + 1 = 3 * (↑(d/3+1):Eisenstein) := by
+    exact_mod_cast (show d + 1 = 3 * (d/3+1) by omega)
+  apply aux _ _ (neg_dvd.mpr hd)
+  rw [primary,← neg_add',h']
+  exact dvd_neg.mpr (dvd_mul_right _ _)
+
+/-- Test any 3d supported on the prime divisors of m, with 3 coprime
+to d. At least one prime of the norm contributes a nontrivial value. -/
+theorem witness (m d j : ℕ) (hm : 3 ∣ m) (hm9 : ¬9 ∣ m) (hd : d ∣ m^j) (h3 : ¬3 ∣ d) :
+    ∃ q : ℕ, q.Prime ∧ q ∣ m^2+m+1 ∧ ¬3 ∣ (m^2+m+1).factorization q ∧
+      3 ∣ q-1 ∧ ((↑(3*d) : ZMod q)^((q-1)/3)) ≠ 1 := by
+  let p := 1 - (m:Eisenstein)*omegaE
+  have hn : normNat p = m^2+m+1 := by
+    have h := norm_coords 1 (-(m:ℤ))
+    rw [show ofCoords 1 (-(m:ℤ)) = p by simp [ofCoords,p,sub_eq_add_neg]] at h
+    apply Int.ofNat_injective
+    change (normNat p : ℤ) = ((m^2+m+1:ℕ):ℤ)
+    rw [h]; push_cast; ring
+  have hv : (m:Eisenstein) ∣ p-1 := by
+    unfold p
+    rw [sub_right_comm,sub_self,zero_sub]
+    exact dvd_neg.mpr (dvd_mul_right _ _)
+  have hp : primary p := by
+    have ht : (↑(3:ℕ):Eisenstein) ∣ (m:Eisenstein) := map_dvd (Nat.castRingHom Eisenstein) hm
+    simpa [primary] using ht.trans hv
+  have hc (r : Eisenstein) (hr : primaryPrime r) (hrp : r ∣ p) : ¬ r ∣ conjugate p := by
+    intro hz
+    have hu : conjugate p - omegaE*p = 1-omegaE := by
+      simp only [p,map_sub,map_one,map_mul,map_natCast,conjugate_omegaE]; ring
+    have ht := dvd_sub hz (dvd_mul_of_dvd_right hrp omegaE)
+    rw [hu] at ht
+    apply primaryPrime_not_dvd_three hr
+    rw [← omegaE_difference_product]
+    exact dvd_mul_of_dvd_left (by simpa using dvd_neg.mpr ht) _
+  have hs : cubicSymbol p (↑(3*d):Eisenstein) = cubicSymbol p (m:Eisenstein) := by
+    obtain ⟨b,hb⟩ := hm
+    have hd' : (d:Eisenstein) ∣ (p-1)^j := by
+      apply dvd_trans _ (pow_dvd_pow_of_dvd hv j)
+      rw [← Nat.cast_pow]; exact map_dvd (Nat.castRingHom Eisenstein) hd
+    have hb' : (b:Eisenstein) ∣ (p-1)^1 := by
+      rw [pow_one]
+      exact dvd_trans (map_dvd (Nat.castRingHom Eisenstein)
+        (show b ∣ m by rw [hb]; exact dvd_mul_left _ _)) hv
+    rw [hb,Nat.cast_mul,Nat.cast_mul,cubicSymbol_mul_upper hp,cubicSymbol_mul_upper hp,
+      supported hp h3 hd',supported hp (by omega : ¬3 ∣ b) hb']
+  have he : cubicSymbol p (↑(3*d):Eisenstein) * omega ^ ((normNat p-1)/3) = 1 := by
+    rw [hs,← (symbol_omega hp).2,← cubicSymbol_mul_upper hp]
+    apply Eq.trans _ (symbol_one hp)
+    apply cubicSymbol_congr_prime_divisors
+    intro r hr
+    apply (UniqueFactorizationMonoid.dvd_of_mem_normalizedFactors hr).trans
+    rw [show (m:Eisenstein)*omegaE - 1 = -p by unfold p; ring]
+    exact dvd_neg.mpr dvd_rfl
+  have hz : cubicSymbol p (↑(3*d):Eisenstein) ≠ 0 := left_ne_zero_of_mul_eq_one he
+  have hx : cubicSymbol p (↑(3*d):Eisenstein) ≠ 1 := by
+    intro h
+    rw [h,one_mul] at he
+    have h9 := omega_primitive.dvd_of_pow_eq_one _ he
+    obtain ⟨a,ha⟩ := hm
+    rw [hn,ha,Nat.add_sub_cancel,show (3*a)^2 = 9*a^2 by ring] at h9
+    omega
+  obtain ⟨r,hr,hq,hdiv,hmul,hsym,hu⟩ := extract _ p hp hn hc hz hx
+  refine ⟨normNat r,hq,hdiv,hmul,primaryPrime_norm_sub_one_dvd_three hr,?_⟩
+  intro h
+  apply hsym
+  have hv' : (normNat r : ℤ) ∣ (↑(3*d:ℕ) : ℤ)^((normNat r-1)/3)-1 := by
+    rw [← ZMod.intCast_zmod_eq_zero_iff_dvd,Int.cast_sub,Int.cast_pow,Int.cast_natCast,
+      Int.cast_one,h,sub_self]
+  have hr' : r ∣ (↑(3*d):Eisenstein)^((normNat r-1)/3)-1 := by
+    have ht := map_dvd (Int.castRingHom Eisenstein) hv'
+    simp only [map_sub,map_pow,map_one,map_natCast,
+      normNat_cast_eq_mul_conjugate] at ht
+    exact (dvd_mul_right _ _).trans ht
+  have heul := (Ideal.Quotient.eq (I := modulus r)).mpr (Ideal.mem_span_singleton.mpr hr')
+  simpa using cubicSymbol_euler_value hr hu 0 (by simpa using heul)
+
+end PF1Cubic
+
+#print axioms PF1Cubic.witness

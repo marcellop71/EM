@@ -42,26 +42,25 @@ private theorem scale_rad {c m : ℕ} (hc : 0 < c) (hm : 0 < m) :
   · exact dvd_mul_of_dvd_left h _
   exact dvd_mul_of_dvd_right ((cover (M := 1) hm hpr h).resolve_left hpr.not_dvd_one) _
 
-/-- Retain any exponent strictly below 1 - 1/2^k. -/
-theorem radical (abc : ABC) {k : ℕ} (hk : 0 < k) {t : ℝ} (ht : 0 ≤ t)
+/-- The estimate concerns the polynomial value at any sufficiently
+large starting accumulator, including after a composite step. -/
+theorem radical_of_eval (abc : ABC) {k : ℕ} (hk : 0 < k) {t : ℝ} (ht : 0 ≤ t)
     (ht' : t * 2^k < 2^k-1) :
-    ∀ᶠ n : ℕ in atTop, Run n k →
-      t * log (prod (n+k)+1 : ℕ) < log (outside 1 (prod (n+k)+1)) := by
+    ∀ᶠ a : ℕ in atTop, ∀ m : ℕ, 0 < m →
+      (tower k).eval ((2*(a+1):ℕ):ℤ) = ↑(2*scale k*m) →
+      t * log m < log (outside 1 m) := by
   let c := 2*scale k
   have hc : 0 < c := Nat.mul_pos (by decide) (scale_pos _)
   have hε := sub_pos.mpr ht'
   have ha := (tower_two hk).log_radical (tower_monic k) abc hε (log c + t*log 2)
   have hb := log_eval (tower_monic k)
-  have hn : Tendsto (fun n => 2*(prod n+1)) atTop atTop :=
-    tendsto_atTop_mono (fun n => show prod n ≤ 2*(prod n+1) by omega)
-      prod_strictMono.tendsto_atTop
+  have hn : Tendsto (fun n => 2*(n+1)) atTop atTop :=
+    tendsto_atTop_mono (fun n => show n ≤ 2*(n+1) by omega) tendsto_id
   filter_upwards [hn.eventually ha,hn.eventually hb] with n hl hu
-  intro hrun
-  have he := congrArg Int.toNat (eval_run hrun)
+  intro m hm heval
+  have he := congrArg Int.toNat heval
   rw [Int.toNat_natCast] at he
   simp only [tower_degree,he,Nat.cast_pow,Nat.cast_ofNat] at hl hu
-  let m := prod (n+k)+1
-  have hm : 0 < m := Nat.succ_pos _
   have hx := hu.2.2.2
   change log ((c*m:ℕ) : ℝ) ≤ _ at hx
   rw [Nat.cast_mul,log_mul (by positivity) (by positivity)] at hx
@@ -74,6 +73,15 @@ theorem radical (abc : ABC) {k : ℕ} (hk : 0 < k) {t : ℝ} (ht : 0 ≤ t)
   change t * log m < log (outside 1 m)
   change _ < log (outside 1 (c*m)) at hl
   linarith only [hl,mul_le_mul_of_nonneg_left hx ht,hr',mul_nonneg ht hlog]
+
+/-- Retain any exponent strictly below 1 - 1/2^k. -/
+theorem radical (abc : ABC) {k : ℕ} (hk : 0 < k) {t : ℝ} (ht : 0 ≤ t)
+    (ht' : t * 2^k < 2^k-1) :
+    ∀ᶠ n : ℕ in atTop, Run n k →
+      t * log (prod (n+k)+1 : ℕ) < log (outside 1 (prod (n+k)+1)) := by
+  filter_upwards [prod_strictMono.tendsto_atTop.eventually
+    (radical_of_eval abc hk ht ht')] with n hn
+  exact fun hr => hn _ (Nat.succ_pos _) (eval_run hr)
 
 /-- Retain any exponent strictly below 1 - 2/2^k using just simple factors. -/
 theorem simple_part (abc : ABC) {k : ℕ} (hk : 0 < k) {t : ℝ} (ht : 0 ≤ t)

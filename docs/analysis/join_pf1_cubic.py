@@ -1,4 +1,4 @@
-"""Check the cubic character argument and its EM application in the PF1 checkout."""
+"""Check the cubic and abc arguments for returns and new factors in the PF1 checkout."""
 from pathlib import Path
 
 HERE = Path(__file__).resolve().parent
@@ -13,6 +13,7 @@ def emit(file, start, stop=None):
     print(text[i:j].rstrip())
 
 
+print("import OAI.NumberTheory.ABC.Main")
 print((HERE / "PF1Cubic.lean").read_text())
 emit("Core/Euclid", "namespace Euclid")
 emit("Core/Defs", "namespace Mullin")
@@ -33,7 +34,7 @@ emit("Population/AutonomousBranch", "theorem infinitelyManyComposite_implies_no_
      "/-- Consequently, Mullin")
 print("end AutonomousBranch\nopen AutonomousBranch\nnamespace SylvesterTower")
 emit("Population/SylvesterTower", "def tower (s", "/-! ## Part 3:")
-print("end SylvesterTower\nopen SylvesterTower\nnamespace BackwardOrbit")
+print("end SylvesterTower\nsection\nopen SylvesterTower\nnamespace BackwardOrbit")
 emit("Population/BackwardOrbit", "theorem two_le_tower", "theorem self_le_tower")
 print("end BackwardOrbit\nnamespace BackwardLevels")
 emit("Population/BackwardLevels", "def sylvWalk {R", "/-- `Φ₃(y)")
@@ -42,6 +43,10 @@ emit("Population/BackwardLevels", "theorem sylvWalk_iterate_eq_zero_of_death", "
 print("end BackwardLevels")
 emit("Population/CubicDescent", "open Mullin AutonomousBranch")
 emit("Population/TowerHits", "open Finset Mullin AutonomousBranch")
+print("namespace HeadDynamics")
+emit("Population/HeadDynamics", "theorem prod_dvd_prod_of_le", "open AutonomousBranch")
+print("end HeadDynamics")
+emit("Population/CubicReturns", "open Finset Mullin SylvesterTower")
 print("""
 namespace PF1Cubic
 open CubicDescent
@@ -76,6 +81,23 @@ theorem divisor_count {a K X : ℕ} (ha : SingleThree a)
     K + (TowerHits.extra a K).card ≤ (TowerHits.hits a X).card :=
   TowerHits.count input ha hX
 
+theorem composite_input : CubicReturns.Input := witness
+
+theorem returns_count {a b K X : ℕ} (ha : SingleThree a) (hb : SingleThree b)
+    (hd : b ∣ a) (hbx : b+1 ≤ X) (hX : ∀ i < K, tower (a+1) i ≤ X) :
+    K + (CubicReturns.returns a b).card +
+      (CubicReturns.remaining a K (CubicReturns.returns a b)).card ≤ (TowerHits.hits a X).card :=
+  CubicReturns.count input composite_input ha hb hd hbx hX
+
+theorem connected {a k : ℕ} (ha : SingleThree a) (hk : 0 < k) :
+    ∃ S, CubicReturns.Connected a (tower (a+1) k) S :=
+  CubicReturns.connected composite_input ha hk
+
+#print axioms PF1Cubic.composite_input
+#print axioms PF1Cubic.returns_count
+#print axioms PF1Cubic.connected
+#print axioms CubicReturns.shared_of_returns
+#print axioms CubicReturns.outside_source
 #print axioms PF1Cubic.earlier_cubes
 #print axioms PF1Cubic.divisor_count
 #print axioms TowerHits.level_count
@@ -89,5 +111,50 @@ theorem divisor_count {a K X : ℕ} (ha : SingleThree a)
 #print axioms CubicDescent.Passes.unique
 #print axioms PF1Cubic.window
 #print axioms PF1Cubic.composite_floor
+end PF1Cubic
+""")
+
+print("end\nsection")
+emit("Population/ClassInfinitude", "namespace EuclidClasses", "theorem seq_zero'")
+print("end EuclidClasses")
+emit("Equidist/SelfAvoidance", "private theorem prod_lt_succ", "/-- **Walk telescoping")
+print("open Finset\nnamespace EuclidRadical")
+emit("Population/JointRadical", "/-- Product of the distinct primes", "open Real")
+print("end EuclidRadical")
+emit("Population/TowerMarks", "open Finset Polynomial")
+emit("Population/TowerRadical", "open Filter Finset Polynomial Real EuclidRadical")
+emit("Population/PrimeRun", "open Filter Finset Mullin EuclidRadical TowerMarks Real")
+print("end")
+emit("Population/TowerOverlap", "open Filter Finset Mullin SylvesterTower")
+print("""
+namespace PF1Cubic
+open Filter Finset TowerOverlap PrimeRun
+
+theorem abc : TowerMarks.ABC := OAI.NumberTheory.ABC.abc.variants.lt_constant_mul
+
+theorem fixed_escape {k : ℕ} (hk : 0 < k) :
+    ∀ᶠ n : ℕ in atTop, ∀ S : Finset ℕ, (∀ i ∈ S, i < n) →
+      S.card < 2^k → Escape (SylvesterTower.tower (prod n+1) k) S :=
+  TowerOverlap.fixed_escape abc composite_input hk
+
+theorem fresh :
+    ∀ᶠ n : ℕ in atTop, ∀ k ≥ 2, 5*n ≤ 3*(2^k+1) → Run n k →
+      Escape (prod (n+k)+1) (range (n+k)) :=
+  TowerOverlap.fresh abc
+
+theorem fresh_skipped :
+    ∀ᶠ n : ℕ in atTop, ∀ k ≥ 3, 2*n ≤ 2^k → Run n k → ¬Nat.Prime (prod (n+k)+1) →
+      ∃ q : ℕ, q.Prime ∧ Mullin.seq (n+k+1) < q ∧ q ∣ prod (n+k)+1 ∧
+        ¬q^2 ∣ prod (n+k)+1 ∧ ∀ i < n+k, ¬q ∣ prod i+1 :=
+  TowerOverlap.fresh_skipped abc
+
+#print axioms PF1Cubic.fresh_skipped
+#print axioms TowerOverlap.skipped_mass
+#print axioms PF1Cubic.abc
+#print axioms PF1Cubic.fixed_escape
+#print axioms PF1Cubic.fresh
+#print axioms TowerOverlap.gcd_bound
+#print axioms TowerOverlap.uniform_escape
+#print axioms PrimeRun.radical
 end PF1Cubic
 """)
