@@ -86,6 +86,8 @@ The [earlier bound after three prime steps](prime_runs_2026-12-19.md) gives at l
 
 ## Remaining gap and verification
 
+The [subsequent study of return delays](return_delays_2026-12-19.md) rules out the first positive depth for a semiprime source following a prime step. It also bounds overlaps at distances two and three on the actual orbit.
+
 An all-prime tail satisfies the size and character restrictions with one new prime at every level. The skipped-factor conclusion requires a composite. The missing step is to force an actual return or another extra prime at arbitrarily late starts.
 
 Suppose $i$ is the last composite stage. If $E_i$ has at least two distinct prime factors, test whether a prime $r>p_i$ of $E_i$ must divide a positive term of the smaller tower starting at $p_i$. Reflection identifies the required divisibility exactly. Merely choosing the smaller seed does not force it. If $E_i$ is a prime power, it has no such $r$. In that case the same calculation allows an earlier source $E_j$ and the seed $P_{i+1}/P_j$.

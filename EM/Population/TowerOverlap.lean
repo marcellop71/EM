@@ -38,7 +38,7 @@ private theorem upper {w : ℕ} (hw : 2 ≤ w) (k : ℕ) : tower w k ≤ w^(2^k)
     rw [sq]
     nlinarith
 
-private theorem lower (a k : ℕ) : a^(2^k) < tower (a+1) k := by
+theorem lower (a k : ℕ) : a^(2^k) < tower (a+1) k := by
   rw [tower_eq,Nat.lt_succ_iff]
   induction k with
   | zero => simp [acc]
@@ -235,7 +235,7 @@ theorem fixed_escape (abc : TowerMarks.ABC) (hw : CubicReturns.Input) {k : ℕ} 
     omega
   exact hqi
 
-private theorem agrees {n k : ℕ} (hr : Run n k) :
+theorem agrees {n k : ℕ} (hr : Run n k) :
     prod (n+k)+1 = tower (prod n+1) k := by
   induction k with
   | zero => rfl
