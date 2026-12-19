@@ -257,6 +257,10 @@ import EM.Population.QuadraticPattern
 import EM.Population.QuadraticConfinement
 import EM.Population.GeometricIndex
 import EM.Population.SignBalance
+import EM.Population.JointRadical
+import EM.Population.EuclidSquareClasses
+import EM.Population.EuclidPatterns
+import EM.Population.GeometricScreen
 import EM.Population.SquarefreeSeed
 import EM.Population.AlmostAllGenMC
 import EM.Population.TransferStrategy
