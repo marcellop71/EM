@@ -258,6 +258,9 @@ import EM.Population.QuadraticConfinement
 import EM.Population.GeometricIndex
 import EM.Population.SignBalance
 import EM.Population.JointRadical
+import EM.Population.TowerMarks
+import EM.Population.TowerRadical
+import EM.Population.PrimeRun
 import EM.Population.EuclidSquareClasses
 import EM.Population.EuclidPatterns
 import EM.Population.GeometricScreen
