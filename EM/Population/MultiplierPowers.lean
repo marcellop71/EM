@@ -1,0 +1,420 @@
+import EM.Population.ClassInfinitude
+import EM.Population.WeakMullin
+
+/-!
+# Common exponents of earlier or later Euclid–Mullin multipliers
+
+Consider any family of stages. At a stage with multiplier p, ask if all
+earlier (or all later) multipliers of the family satisfy x^e = 1 modulo p for some common
+0 < e < p-1. The exceptional stages where this happens have a convergent
+reciprocal sum. The exponent can vary with p.
+
+The second moment and triple-product argument come from SquareCofactor.
+Replace the quadratic character by the difference of two translates
+of the indicator of the kernel of the e-th power map.
+-/
+
+open Finset Mullin EuclidClasses
+open scoped Classical
+
+namespace MultiplierPowers
+
+/-- Which side of the selected stage to test. -/
+inductive Side
+  | earlier
+  | later
+
+def Side.rel : Side → ℕ → ℕ → Prop
+  | .earlier, i, j => j < i
+  | .later, i, j => i < j
+
+/-- On one side of the stage all family members have a common
+exponent smaller than p-1. -/
+def Restricted (side : Side) (P : ℕ → Prop) (i : ℕ) : Prop :=
+  ∃ e : ℕ, 0 < e ∧ e < seq (i+1)-1 ∧ ∀ j, side.rel i j → P j →
+    (seq (j+1) : ZMod (seq (i+1)))^e = 1
+
+/-- Assign an exponent by prime, using injectivity of the sequence. -/
+private theorem assign {side : Side} {P : ℕ → Prop} (h : ∀ i, P i → Restricted side P i) :
+    ∃ d : ℕ → ℕ, ∀ i, P i → 0 < d (seq (i+1)) ∧ d (seq (i+1)) < seq (i+1)-1 ∧
+      ∀ j, side.rel i j → P j → (seq (j+1) : ZMod (seq (i+1)))^(d (seq (i+1))) = 1 := by
+  have ha (p : ℕ) : ∃ e : ℕ, ∀ i, P i → seq (i+1) = p →
+      0 < e ∧ e < seq (i+1)-1 ∧ ∀ j, side.rel i j → P j →
+      (seq (j+1) : ZMod (seq (i+1)))^e = 1 := by
+    by_cases hp : ∃ i, P i ∧ seq (i+1) = p
+    · obtain ⟨i,hi,rfl⟩ := hp
+      obtain ⟨e,he⟩ := h i hi
+      refine ⟨e,fun j _ hj => ?_⟩
+      have := Nat.succ.inj (seq_injective _ _ hj)
+      subst j
+      exact he
+    exact ⟨0,fun i hi he => False.elim (hp ⟨i,hi,he⟩)⟩
+  choose d hd using ha
+  exact ⟨d,fun i hi => hd _ _ hi rfl⟩
+
+private noncomputable def generator (p : ℕ) : (ZMod p)ˣ :=
+  if h : p.Prime then
+    let _ : Fact p.Prime := ⟨h⟩
+    Classical.choose (IsCyclic.exists_ofOrder_eq_natCard (α := (ZMod p)ˣ))
+  else 1
+
+private theorem generator_order {p : ℕ} (hp : p.Prime) :
+    orderOf (generator p : ZMod p) = p-1 := by
+  let : Fact p.Prime := ⟨hp⟩
+  rw [orderOf_units,generator,dite_eq_left hp]
+  exact (Classical.choose_spec (IsCyclic.exists_ofOrder_eq_natCard (α := (ZMod p)ˣ))).trans
+    ((Nat.card_eq_fintype_card).trans (ZMod.card_units p))
+
+section
+variable (d : ℕ → ℕ)
+
+private noncomputable def score (p : ℕ) (x : ZMod p) : ℤ :=
+  (if x^(d p) = 1 then 1 else 0) -
+    (if ((generator p : ZMod p)*x)^(d p) = 1 then 1 else 0)
+
+private noncomputable def chi (p n : ℕ) : ℤ := score d p n
+
+private theorem chi_abs (p n : ℕ) : |chi d p n| ≤ 1 := by
+  unfold chi score
+  split_ifs <;> norm_num
+
+private theorem chi_add_mul (p n t : ℕ) : chi d p (n + p*t) = chi d p n := by
+  simp [chi]
+
+private theorem mean (p : ℕ) [Fact p.Prime] : ∑ x : ZMod p, score d p x = 0 := by
+  unfold score
+  rw [sum_sub_distrib,sub_eq_zero]
+  exact (Equiv.sum_comp (generator p).mulLeft
+    (fun x : ZMod p => if x^(d p) = 1 then (1:ℤ) else 0)).symm
+
+private theorem on_kernel {p n : ℕ} (hp : p.Prime) (hd : 0 < d p ∧ d p < p-1)
+    (hn : (n : ZMod p)^(d p) = 1) : chi d p n = 1 := by
+  have hne : (generator p : ZMod p)^(d p) ≠ 1 := by
+    intro he
+    have hu := orderOf_dvd_of_pow_eq_one he
+    rw [generator_order hp] at hu
+    exact hd.2.not_ge (Nat.le_of_dvd hd.1 hu)
+  simp [chi,score,mul_pow,hn,hne]
+
+private theorem complete {p q : ℕ} (hp : p.Prime) (hq : q.Prime)
+    (hne : p ≠ q) :
+    ∑ i ∈ range (p*q), chi d p i * chi d q i = 0 := by
+  let : Fact p.Prime := ⟨hp⟩
+  let : Fact q.Prime := ⟨hq⟩
+  let e := ZMod.chineseRemainder ((Nat.coprime_primes hp hq).mpr hne)
+  let f : ZMod p × ZMod q → ℤ := fun x =>
+    score d p x.1 * score d q x.2
+  calc
+    _ = ∑ x : ZMod (p*q), f (e x) := by
+      refine sum_bij' (fun i _ => (i : ZMod (p*q))) (fun x _ => x.val)
+        (fun _ _ => mem_univ _) (fun x _ => mem_range.mpr (ZMod.val_lt x))
+        (fun i hi => ?_) (fun x _ => ZMod.natCast_zmod_val x) (fun i _ => ?_)
+      · rw [ZMod.val_natCast, Nat.mod_eq_of_lt (mem_range.mp hi)]
+      · rw [map_natCast]
+        rfl
+    _ = ∑ x, f x := e.toEquiv.sum_comp f
+    _ = 0 := by
+      have hz := mean d p
+      rw [Fintype.sum_prod_type, sum_comm]
+      simp only [f, ← sum_mul, hz, zero_mul, sum_const_zero]
+
+private theorem incomplete {p q : ℕ} (hp : p.Prime) (hq : q.Prime)
+    (hne : p ≠ q) (L : ℕ) :
+    ∑ i ∈ range L, chi d p i * chi d q i ≤ (p : ℤ) * q := by
+  induction L using Nat.strong_induction_on with
+  | _ L ih =>
+    by_cases h : L < p*q
+    · calc
+        _ ≤ ∑ _i ∈ range L, (1 : ℤ) := by
+          refine sum_le_sum fun i _ => le_trans (le_abs_self _) ?_
+          rw [abs_mul]
+          exact (mul_le_mul (chi_abs d p i) (chi_abs d q i) (abs_nonneg _) (by decide)).trans
+            (by decide)
+        _ ≤ (p : ℤ)*q := by simp; exact_mod_cast h.le
+    · have hpos := Nat.mul_pos hp.pos hq.pos
+      have hh := ih (L - p*q) (by omega)
+      conv_lhs => arg 1; arg 1; rw [← Nat.add_sub_of_le (le_of_not_gt h)]
+      rw [sum_range_add, complete d hp hq hne, zero_add]
+      refine le_trans (le_of_eq (sum_congr rfl fun i _ => ?_)) hh
+      rw [Nat.add_comm (p*q), chi_add_mul, Nat.mul_comm p q, chi_add_mul]
+
+/-- A second moment with one incomplete block per off-diagonal pair. -/
+private theorem moment {A : Finset ℕ} {X : ℕ}
+    (ha : ∀ p ∈ A, p.Prime ∧ (0 < d p ∧ d p < p-1) ∧ p < X) :
+    ∑ i ∈ range (X^3), (∑ p ∈ A, chi d p i)^2 ≤
+      (A.card : ℤ) * ((X : ℤ)^3 + A.card * (X : ℤ)^2) := by
+  have pair (p : ℕ) (hp : p ∈ A) (q : ℕ) (hq : q ∈ A) :
+      ∑ i ∈ range (X^3), chi d p i * chi d q i ≤
+        (if p = q then (X : ℤ)^3 else 0) + (X : ℤ)^2 := by
+    split_ifs with h
+    · subst q
+      calc
+        _ ≤ ∑ _i ∈ range (X^3), (1 : ℤ) := by
+          apply sum_le_sum
+          intro i _
+          nlinarith [abs_le.mp (chi_abs d p i) |>.1, abs_le.mp (chi_abs d p i) |>.2]
+        _ ≤ _ := by simp
+    · rw [zero_add, sq]
+      exact (incomplete d (ha p hp).1 (ha q hq).1 h _).trans
+        (by exact_mod_cast Nat.mul_le_mul (ha p hp).2.2.le (ha q hq).2.2.le)
+  simp_rw [sq (∑ _p ∈ A, _), sum_mul, mul_sum]
+  rw [sum_comm]
+  calc
+    _ ≤ ∑ _p ∈ A, ((X : ℤ)^3 + A.card * (X : ℤ)^2) := by
+      refine sum_le_sum fun p hp => ?_
+      rw [sum_comm]
+      exact (sum_le_sum (pair p hp)).trans (by simp [sum_add_distrib, hp])
+    _ = _ := by simp
+
+private theorem triples {A B : Finset ℕ} {X : ℕ}
+    (ha : ∀ p ∈ A, p.Prime ∧ (0 < d p ∧ d p < p-1) ∧ p < X)
+    (hb : ∀ q ∈ B, q.Prime ∧ q < X)
+    (htest : ∀ p ∈ A, ∀ q ∈ B, (q : ZMod p)^(d p) = 1) :
+    (B.card.choose 3 : ℤ) * (A.card : ℤ)^2 ≤
+      ∑ i ∈ range (X^3), (∑ p ∈ A, chi d p i)^2 := by
+  let v (s : Finset ℕ) := ∏ q ∈ s, q
+  have inj : Set.InjOn v ↑(B.powersetCard 3) := by
+    intro s hs t ht he
+    have hh := congrArg Nat.primeFactors he
+    unfold v at hh
+    rwa [Nat.primeFactors_prod (s := s) (fun q hq =>
+      (hb q ((mem_powersetCard.mp hs).1 hq)).1),
+      Nat.primeFactors_prod (s := t) (fun q hq =>
+      (hb q ((mem_powersetCard.mp ht).1 hq)).1)] at hh
+  have sub : (B.powersetCard 3).image v ⊆ range (X^3) := by
+    intro i hi
+    obtain ⟨s, hs, rfl⟩ := mem_image.mp hi
+    obtain ⟨hsub, hcard⟩ := mem_powersetCard.mp hs
+    have hx : 0 < X := by
+      obtain ⟨q,hq⟩ := card_pos.mp (by omega : 0 < s.card)
+      exact (hb q (hsub hq)).1.pos.trans (hb q (hsub hq)).2
+    apply mem_range.mpr
+    calc
+      _ ≤ (X-1)^s.card := prod_le_pow_card _ _ _ (fun q hq => by
+        have := (hb q (hsub hq)).2; omega)
+      _ < X^3 := by rw [hcard]; exact Nat.pow_lt_pow_left (by omega) (by decide)
+  have he (p : ℕ) (hp : p ∈ A) (s : Finset ℕ) (hs : s ⊆ B) : chi d p (v s) = 1 := by
+    apply on_kernel d (ha p hp).1 (ha p hp).2.1
+    unfold v
+    rw [Nat.cast_prod,← Finset.prod_pow]
+    exact prod_eq_one fun q hq => htest p hp q (hs hq)
+  calc
+    _ = ∑ _i ∈ (B.powersetCard 3).image v, (A.card : ℤ)^2 := by
+      rw [sum_const, card_image_of_injOn inj, card_powersetCard, nsmul_eq_mul]
+    _ = ∑ i ∈ (B.powersetCard 3).image v, (∑ p ∈ A, chi d p i)^2 := by
+      apply sum_congr rfl
+      intro i hi
+      obtain ⟨s, hs, rfl⟩ := mem_image.mp hi
+      rw [sum_congr rfl (fun p hp => he p hp s (mem_powersetCard.mp hs).1)]
+      simp
+    _ ≤ _ := sum_le_sum_of_subset_of_nonneg sub (fun _ _ _ => sq_nonneg _)
+
+/-- Two equally large groups of primes below X with the prescribed power
+relations have size O(X^(3/4)). -/
+private theorem rectangle {A B : Finset ℕ} {X m : ℕ}
+    (ha : ∀ p ∈ A, p.Prime ∧ (0 < d p ∧ d p < p-1) ∧ p < X)
+    (hb : ∀ q ∈ B, q.Prime ∧ q < X)
+    (htest : ∀ p ∈ A, ∀ q ∈ B, (q : ZMod p)^(d p) = 1)
+    (hma : A.card = m) (hmb : B.card = m) (hm : 4 ≤ m) :
+    m ^ 4 ≤ 48 * X ^ 3 := by
+  have hu := (triples d ha hb htest).trans (moment d ha)
+  rw [hma, hmb] at hu
+  have hu' : m.choose 3 * m^2 ≤ m * (X^3 + m * X^2) := by exact_mod_cast hu
+  have hmx : m ≤ X := by
+    simpa [hma] using card_le_card (show A ⊆ range X from
+      fun p hp => mem_range.mpr (ha p hp).2.2)
+  have hchoose : m^3 ≤ 24 * m.choose 3 := by
+    have ht := Nat.descFactorial_eq_factorial_mul_choose m 3
+    norm_num [Nat.descFactorial_succ, Nat.factorial] at ht
+    calc
+      _ = m * m * m := by ring
+      _ ≤ (2*(m-2)) * (2*(m-1)) * m := by gcongr <;> omega
+      _ = 24 * m.choose 3 := by nlinarith
+  apply Nat.le_of_mul_le_mul_left _ (by omega : 0 < m)
+  calc
+    _ = m^3 * m^2 := by ring
+    _ ≤ 24 * m.choose 3 * m^2 := Nat.mul_le_mul_right _ hchoose
+    _ ≤ 24 * (m * (X^3 + X * X^2)) := by
+      rw [mul_assoc]
+      exact Nat.mul_le_mul_left _ (hu'.trans (by gcongr))
+    _ = _ := by ring
+
+end
+
+section
+variable {P : ℕ → Prop} {side : Side}
+
+/-- Count by multiplier size, with no restriction on when these primes occur. -/
+theorem count (hP : ∀ i, P i → Restricted side P i) (S : Finset ℕ) {X m : ℕ} (hm : 4 ≤ m)
+    (hs : ∀ i ∈ S, P i ∧ seq (i+1) < X) (hsize : 2*m ≤ S.card) :
+    m^4 ≤ 48 * X^3 := by
+  obtain ⟨d,hd⟩ := assign hP
+  obtain ⟨e,heInj,hin⟩ : ∃ e : Fin S.card → ℕ, Function.Injective e ∧
+      (∀ i, e i ∈ S) ∧ ∀ i j, i < j → side.rel (e i) (e j) := by
+    let a := S.orderEmbOfFin rfl
+    cases side with
+    | later =>
+      exact ⟨a,a.injective,S.orderEmbOfFin_mem rfl,fun _ _ h => a.strictMono h⟩
+    | earlier =>
+      exact ⟨fun i => a i.rev,a.injective.comp Fin.rev_injective,
+        fun i => S.orderEmbOfFin_mem rfl i.rev,fun _ _ h => a.strictMono (Fin.rev_lt_rev.mpr h)⟩
+  let u : Fin m → Fin S.card := fun i => ⟨i.val, by omega⟩
+  let v : Fin m → Fin S.card := fun i => ⟨m + i.val, by omega⟩
+  let f (i : Fin S.card) := seq (e i + 1)
+  have hinj : Function.Injective f := fun i j he =>
+    heInj (Nat.succ.inj (seq_injective _ _ he))
+  let A := univ.image (fun i => f (u i))
+  let B := univ.image (fun i => f (v i))
+  have ha : A.card = m := by
+    have hu : Function.Injective u := fun _ _ he => Fin.ext (congrArg (Fin.val (n := S.card)) he)
+    rw [show A = univ.image (f ∘ u) from rfl, card_image_of_injective _ (hinj.comp hu)]
+    simp
+  have hb : B.card = m := by
+    have hv : Function.Injective v := fun _ _ he =>
+      Fin.ext (Nat.add_left_cancel (congrArg Fin.val he))
+    rw [show B = univ.image (f ∘ v) from rfl, card_image_of_injective _ (hinj.comp hv)]
+    simp
+  have hf (i : Fin S.card) := hs (e i) (hin.1 i)
+  apply rectangle d _ _ _ ha hb hm
+  · intro p hp
+    obtain ⟨i, _, rfl⟩ := mem_image.mp hp
+    have h := hd _ (hf (u i)).1
+    exact ⟨seq_nat_prime _,⟨h.1,h.2.1⟩,(hf _).2⟩
+  · intro p hp
+    obtain ⟨i, _, rfl⟩ := mem_image.mp hp
+    exact ⟨seq_nat_prime _, (hf _).2⟩
+  · intro p hp q hq
+    obtain ⟨i, _, rfl⟩ := mem_image.mp hp
+    obtain ⟨j, _, rfl⟩ := mem_image.mp hq
+    have hij : u i < v j := show i.val < m + j.val from by omega
+    exact (hd _ (hf (u i)).1).2.2 _ (hin.2 _ _ hij) (hf (v j)).1
+
+private theorem scale_count (hP : ∀ i, P i → Restricted side P i) (S : Finset ℕ) (k : ℕ)
+    (hs : ∀ i ∈ S, P i ∧ seq (i+1) < 16^k) :
+    S.card ≤ 8 * 8^k := by
+  by_contra! h
+  have h8 : 0 < 8^k := by positivity
+  have hu := count hP S (m := 4 * 8^k) (by omega) hs (by omega)
+  rw [mul_pow, ← pow_mul, Nat.mul_comm k 4, pow_mul,
+    ← pow_mul 16 k 3, Nat.mul_comm k 3, pow_mul] at hu
+  have : 0 < 4096^k := by positivity
+  norm_num at hu
+
+private theorem sum_bound (hP : ∀ i, P i → Restricted side P i) (k : ℕ) (S : Finset ℕ)
+    (hs : ∀ i ∈ S, P i ∧ seq (i+1) < 16^k) :
+    ∑ i ∈ S, (1 : ℝ) / seq (i+1) ≤ 128 * (1 - (1/2 : ℝ)^k) := by
+  induction k generalizing S with
+  | zero =>
+    have : S = ∅ := eq_empty_of_forall_notMem fun i hi => by
+      have := (hs i hi).2
+      have := (seq_nat_prime (i+1)).two_le
+      simp_all
+    simp [this]
+  | succ k ih =>
+    let T := S.filter fun i => seq (i+1) < 16^k
+    have hT : T ⊆ S := filter_subset _ _
+    have hl := ih T (fun i hi => ⟨(hs i (hT hi)).1, (mem_filter.mp hi).2⟩)
+    have hu : ∑ i ∈ S \ T, (1 : ℝ) / seq (i+1) ≤ 64 * (1/2 : ℝ)^k := by
+      calc
+        _ ≤ ∑ _i ∈ S \ T, (1 : ℝ) / 16^k := by
+          refine sum_le_sum fun i hi => ?_
+          obtain ⟨hi, hno⟩ := mem_sdiff.mp hi
+          have hge : 16^k ≤ seq (i+1) :=
+            le_of_not_gt fun hlt => hno (mem_filter.mpr ⟨hi, hlt⟩)
+          gcongr
+          exact_mod_cast hge
+        _ = ((S \ T).card : ℝ) * (1 / 16^k) := by simp
+        _ ≤ 8 * (8:ℝ)^(k+1) * (1 / 16^k) := by
+          have hc := (card_le_card (sdiff_subset (s := S) (t := T))).trans
+            (scale_count hP S (k+1) hs)
+          gcongr
+          exact_mod_cast hc
+        _ = _ := by
+          rw [pow_succ, show (1/2 : ℝ) = 8/16 by norm_num, div_pow]
+          ring
+    rw [← sum_sdiff hT, pow_succ]
+    linarith
+
+/-- A family with a proper exponent at each stage has finite reciprocal mass. -/
+theorem summable [DecidablePred P] (hP : ∀ i, P i → Restricted side P i) :
+    Summable (fun n => if P n then (1 : ℝ) / seq (n+1) else 0) := by
+  apply summable_of_sum_le (c := 128)
+  · intro i
+    simp only [Pi.zero_apply]
+    split <;> positivity
+  intro S
+  rw [← sum_filter]
+  let k := S.sup fun i => seq (i+1)
+  have hv : k < 16^k := Nat.lt_pow_self (by decide)
+  refine (sum_bound hP k _ (fun i hi => ⟨(mem_filter.mp hi).2,
+    lt_of_le_of_lt (le_sup (f := fun i => seq (i+1)) (mem_filter.mp hi).1) hv⟩)).trans ?_
+  nlinarith [show 0 ≤ (1/2 : ℝ)^k by positivity]
+
+end
+
+/-- The chosen side of P must generate the full unit group at stage i.
+This asks for generation, without prescribing the order of the factors. -/
+def Generates (side : Side) (P : ℕ → Prop) (i : ℕ) : Prop :=
+  ∀ G : Subgroup (ZMod (seq (i+1)))ˣ,
+    (∀ j, side.rel i j → P j → ∃ u ∈ G, (u : ZMod (seq (i+1))) = seq (j+1)) → G = ⊤
+
+theorem restricted_of_failure {side : Side} {P : ℕ → Prop} {i : ℕ} (h : ¬ Generates side P i) :
+    Restricted side P i := by
+  unfold Generates at h
+  push Not at h
+  obtain ⟨G,hG,hproper⟩ := h
+  let p := seq (i+1)
+  let : Fact p.Prime := ⟨seq_nat_prime _⟩
+  have hc : Fintype.card G < p-1 := by
+    rw [← ZMod.card_units p]
+    apply Fintype.card_lt_of_injective_not_surjective (fun u : G => u.val) Subtype.val_injective
+    intro hs
+    apply hproper
+    apply top_unique
+    intro u _
+    obtain ⟨v,rfl⟩ := hs u
+    exact v.property
+  refine ⟨Fintype.card G,Fintype.card_pos,hc,fun j hij hj => ?_⟩
+  obtain ⟨u,hu,he⟩ := hG j hij hj
+  have hpow : (⟨u,hu⟩ : G)^Fintype.card G = 1 := pow_card_eq_one
+  have hu' : u^Fintype.card G = 1 := by
+    simpa only [Subgroup.coe_pow,Subgroup.coe_one] using
+      congrArg (fun v : G => v.val) hpow
+  rw [← he,← Units.val_pow_eq_pow_val,hu',Units.val_one]
+
+/-- Every family loses at most a convergent reciprocal sum if one retains
+only stages where the indicated members generate all nonzero residues. -/
+theorem failures_summable (side : Side) (P : ℕ → Prop) :
+    Summable (fun i => if P i ∧ ¬ Generates side P i then (1:ℝ) / seq (i+1) else 0) := by
+  apply summable (side := side)
+  intro i hi
+  obtain ⟨e,he,he',hh⟩ := restricted_of_failure hi.2
+  exact ⟨e,he,he',fun j hj h => hh j hj h.1⟩
+
+/-- Retain only stages admitting generation from each side separately. -/
+def both (P : ℕ → Prop) (i : ℕ) : Prop :=
+  P i ∧ Generates .earlier P i ∧ Generates .later P i
+
+/-- Reciprocal divergence survives any fixed number of repetitions. -/
+theorem iterate_diverges {P : ℕ → Prop}
+    (h : ¬ Summable (fun i => if P i then (1:ℝ) / seq (i+1) else 0)) (k : ℕ) :
+    ¬ Summable (fun i => if both^[k] P i then (1:ℝ) / seq (i+1) else 0) := by
+  induction k with
+  | zero =>
+    intro hs
+    apply h
+    exact hs.congr fun i => by by_cases hi : P i <;> simp [hi]
+  | succ k ih =>
+    let Q := both^[k] P
+    rw [Function.iterate_succ_apply']
+    intro hs
+    apply ih
+    refine Summable.of_nonneg_of_le (fun i => ?_) (fun i => ?_)
+      ((hs.add (failures_summable .earlier Q)).add (failures_summable .later Q))
+    · split <;> positivity
+    by_cases hq : Q i
+    · by_cases he : Generates .earlier Q i <;> by_cases hl : Generates .later Q i <;>
+        simp [both,← show Q = both^[k] P from rfl,hq,he,hl]
+    · simp [both,← show Q = both^[k] P from rfl,hq]
+
+end MultiplierPowers

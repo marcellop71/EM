@@ -1,5 +1,6 @@
 import EM.Population.SecondChance
 import EM.Population.WeakMullin
+import EM.Population.MultiplierPowers
 
 /-!
 # Square discarded cofactors on the Euclid–Mullin orbit
@@ -22,165 +23,6 @@ See `docs/analysis/square_cofactor_2026-12-17.md` for the argument and its limit
 open Finset Mullin EuclidClasses QuadraticStep HeadDynamics
 
 namespace SquareCofactor
-
-private def chi (p n : ℕ) : ℤ := jacobiSym (n : ℤ) p
-
-private theorem chi_eq (p : ℕ) [Fact p.Prime] (n : ℕ) :
-    chi p n = quadraticChar (ZMod p) (n : ZMod p) := by
-  rw [chi, ← jacobiSym.legendreSym.to_jacobiSym, legendreSym, Int.cast_natCast]
-
-private theorem chi_abs (p n : ℕ) : |chi p n| ≤ 1 := by
-  unfold chi
-  rcases jacobiSym.trichotomy (n : ℤ) p with h|h|h <;> simp [h]
-
-private theorem chi_add_mul (p n t : ℕ) : chi p (n + p*t) = chi p n := by
-  apply jacobiSym.mod_left'
-  exact_mod_cast Nat.add_mul_mod_self_left n p t
-
-private theorem complete {p q : ℕ} (hp : p.Prime) (hq : q.Prime)
-    (hp2 : p ≠ 2) (hne : p ≠ q) :
-    ∑ i ∈ range (p*q), chi p i * chi q i = 0 := by
-  let : Fact p.Prime := ⟨hp⟩
-  let : Fact q.Prime := ⟨hq⟩
-  let e := ZMod.chineseRemainder ((Nat.coprime_primes hp hq).mpr hne)
-  let f : ZMod p × ZMod q → ℤ := fun x =>
-    quadraticChar (ZMod p) x.1 * quadraticChar (ZMod q) x.2
-  calc
-    _ = ∑ x : ZMod (p*q), f (e x) := by
-      refine sum_bij' (fun i _ => (i : ZMod (p*q))) (fun x _ => x.val)
-        (fun _ _ => mem_univ _) (fun x _ => mem_range.mpr (ZMod.val_lt x))
-        (fun i hi => ?_) (fun x _ => ZMod.natCast_zmod_val x) (fun i _ => ?_)
-      · rw [ZMod.val_natCast, Nat.mod_eq_of_lt (mem_range.mp hi)]
-      · rw [map_natCast, chi_eq, chi_eq]
-        rfl
-    _ = ∑ x, f x := e.toEquiv.sum_comp f
-    _ = 0 := by
-      have hz := quadraticChar_sum_zero (F := ZMod p) (by rwa [ZMod.ringChar_zmod_n])
-      rw [Fintype.sum_prod_type, sum_comm]
-      simp only [f, ← sum_mul, hz, zero_mul, sum_const_zero]
-
-private theorem incomplete {p q : ℕ} (hp : p.Prime) (hq : q.Prime)
-    (hp2 : p ≠ 2) (hne : p ≠ q) (L : ℕ) :
-    ∑ i ∈ range L, chi p i * chi q i ≤ (p : ℤ) * q := by
-  induction L using Nat.strong_induction_on with
-  | _ L ih =>
-    by_cases h : L < p*q
-    · calc
-        _ ≤ ∑ _i ∈ range L, (1 : ℤ) := by
-          refine sum_le_sum fun i _ => le_trans (le_abs_self _) ?_
-          rw [abs_mul]
-          exact (mul_le_mul (chi_abs p i) (chi_abs q i) (abs_nonneg _) (by decide)).trans
-            (by decide)
-        _ ≤ (p : ℤ)*q := by simp; exact_mod_cast h.le
-    · have hpos := Nat.mul_pos hp.pos hq.pos
-      have hh := ih (L - p*q) (by omega)
-      conv_lhs => arg 1; arg 1; rw [← Nat.add_sub_of_le (le_of_not_gt h)]
-      rw [sum_range_add, complete hp hq hp2 hne, zero_add]
-      refine le_trans (le_of_eq (sum_congr rfl fun i _ => ?_)) hh
-      rw [Nat.add_comm (p*q), chi_add_mul, Nat.mul_comm p q, chi_add_mul]
-
-/-- A second moment with one incomplete block per off-diagonal pair. -/
-private theorem moment {A : Finset ℕ} {X : ℕ}
-    (ha : ∀ p ∈ A, p.Prime ∧ p ≠ 2 ∧ p < X) :
-    ∑ i ∈ range (X^3), (∑ p ∈ A, chi p i)^2 ≤
-      (A.card : ℤ) * ((X : ℤ)^3 + A.card * (X : ℤ)^2) := by
-  have pair (p : ℕ) (hp : p ∈ A) (q : ℕ) (hq : q ∈ A) :
-      ∑ i ∈ range (X^3), chi p i * chi q i ≤
-        (if p = q then (X : ℤ)^3 else 0) + (X : ℤ)^2 := by
-    split_ifs with h
-    · subst q
-      calc
-        _ ≤ ∑ _i ∈ range (X^3), (1 : ℤ) := by
-          apply sum_le_sum
-          intro i _
-          nlinarith [abs_le.mp (chi_abs p i) |>.1, abs_le.mp (chi_abs p i) |>.2]
-        _ ≤ _ := by simp
-    · rw [zero_add, sq]
-      exact (incomplete (ha p hp).1 (ha q hq).1 (ha p hp).2.1 h _).trans
-        (by exact_mod_cast Nat.mul_le_mul (ha p hp).2.2.le (ha q hq).2.2.le)
-  simp_rw [sq (∑ _p ∈ A, _), sum_mul, mul_sum]
-  rw [sum_comm]
-  calc
-    _ ≤ ∑ _p ∈ A, ((X : ℤ)^3 + A.card * (X : ℤ)^2) := by
-      refine sum_le_sum fun p hp => ?_
-      rw [sum_comm]
-      exact (sum_le_sum (pair p hp)).trans (by simp [sum_add_distrib, hp])
-    _ = _ := by simp
-
-private theorem triples {A B : Finset ℕ} {X : ℕ}
-    (hb : ∀ q ∈ B, q.Prime ∧ q < X)
-    (htest : ∀ p ∈ A, ∀ q ∈ B, chi p q = 1) :
-    (B.card.choose 3 : ℤ) * (A.card : ℤ)^2 ≤
-      ∑ i ∈ range (X^3), (∑ p ∈ A, chi p i)^2 := by
-  let v (s : Finset ℕ) := ∏ q ∈ s, q
-  have inj : Set.InjOn v ↑(B.powersetCard 3) := by
-    intro s hs t ht he
-    have hh := congrArg Nat.primeFactors he
-    unfold v at hh
-    rwa [Nat.primeFactors_prod (s := s) (fun q hq =>
-      (hb q ((mem_powersetCard.mp hs).1 hq)).1),
-      Nat.primeFactors_prod (s := t) (fun q hq =>
-      (hb q ((mem_powersetCard.mp ht).1 hq)).1)] at hh
-  have sub : (B.powersetCard 3).image v ⊆ range (X^3) := by
-    intro i hi
-    obtain ⟨s, hs, rfl⟩ := mem_image.mp hi
-    obtain ⟨hsub, hcard⟩ := mem_powersetCard.mp hs
-    have hx : 0 < X := by
-      obtain ⟨q,hq⟩ := card_pos.mp (by omega : 0 < s.card)
-      exact (hb q (hsub hq)).1.pos.trans (hb q (hsub hq)).2
-    apply mem_range.mpr
-    calc
-      _ ≤ (X-1)^s.card := prod_le_pow_card _ _ _ (fun q hq => by
-        have := (hb q (hsub hq)).2; omega)
-      _ < X^3 := by rw [hcard]; exact Nat.pow_lt_pow_left (by omega) (by decide)
-  have he (p : ℕ) (hp : p ∈ A) (s : Finset ℕ) (hs : s ⊆ B) : chi p (v s) = 1 := by
-    induction s using Finset.induction_on with
-    | empty => simp [v, chi]
-    | @insert q s hq ih =>
-      have h := htest p hp q (hs (mem_insert_self _ _))
-      have h' := ih ((subset_insert _ _).trans hs)
-      unfold chi v at *
-      rw [prod_insert hq, Nat.cast_mul, jacobiSym.mul_left, h, h', one_mul]
-  calc
-    _ = ∑ _i ∈ (B.powersetCard 3).image v, (A.card : ℤ)^2 := by
-      rw [sum_const, card_image_of_injOn inj, card_powersetCard, nsmul_eq_mul]
-    _ = ∑ i ∈ (B.powersetCard 3).image v, (∑ p ∈ A, chi p i)^2 := by
-      apply sum_congr rfl
-      intro i hi
-      obtain ⟨s, hs, rfl⟩ := mem_image.mp hi
-      rw [sum_congr rfl (fun p hp => he p hp s (mem_powersetCard.mp hs).1)]
-      simp
-    _ ≤ _ := sum_le_sum_of_subset_of_nonneg sub (fun _ _ _ => sq_nonneg _)
-
-/-- If every prime in B is a nonzero square modulo every prime in A, two equally
-large groups of odd primes below X have size O(X^(3/4)). -/
-private theorem rectangle {A B : Finset ℕ} {X m : ℕ}
-    (ha : ∀ p ∈ A, p.Prime ∧ p ≠ 2 ∧ p < X)
-    (hb : ∀ q ∈ B, q.Prime ∧ q < X)
-    (htest : ∀ p ∈ A, ∀ q ∈ B, chi p q = 1)
-    (hma : A.card = m) (hmb : B.card = m) (hm : 4 ≤ m) :
-    m ^ 4 ≤ 48 * X ^ 3 := by
-  have hu := (triples hb htest).trans (moment ha)
-  rw [hma, hmb] at hu
-  have hu' : m.choose 3 * m^2 ≤ m * (X^3 + m * X^2) := by exact_mod_cast hu
-  have hmx : m ≤ X := by
-    simpa [hma] using card_le_card (show A ⊆ range X from
-      fun p hp => mem_range.mpr (ha p hp).2.2)
-  have hchoose : m^3 ≤ 24 * m.choose 3 := by
-    have ht := Nat.descFactorial_eq_factorial_mul_choose m 3
-    norm_num [Nat.descFactorial_succ, Nat.factorial] at ht
-    calc
-      _ = m * m * m := by ring
-      _ ≤ (2*(m-2)) * (2*(m-1)) * m := by gcongr <;> omega
-      _ = 24 * m.choose 3 := by nlinarith
-  apply Nat.le_of_mul_le_mul_left _ (by omega : 0 < m)
-  calc
-    _ = m^3 * m^2 := by ring
-    _ ≤ 24 * m.choose 3 * m^2 := Nat.mul_le_mul_right _ hchoose
-    _ ≤ 24 * (m * (X^3 + X * X^2)) := by
-      rw [mul_assoc]
-      exact Nat.mul_le_mul_left _ (hu'.trans (by gcongr))
-    _ = _ := by ring
 
 /-- Each square cofactor gives a positive Legendre symbol at every earlier odd prime. -/
 theorem earlier_square {i j : ℕ} (hij : i < j) (hs : IsSquare (cofactor j)) :
@@ -205,104 +47,35 @@ def PositivePairs (P : ℕ → Prop) : Prop :=
 section
 variable {P : ℕ → Prop}
 
+private theorem restricted (hP : PositivePairs P) :
+    ∀ i, P i → MultiplierPowers.Restricted .later P i := by
+  intro i hi
+  let p := seq (i+1)
+  have hp : p.Prime := seq_nat_prime _
+  let : Fact p.Prime := ⟨hp⟩
+  have hp2 : p ≠ 2 := by
+    intro he
+    have := seq_injective _ 0 (he.trans seq_zero.symm : seq (i+1) = seq 0)
+    omega
+  have ho : p % 2 = 1 := hp.eq_two_or_odd.resolve_left hp2
+  have hp' : 2 ≤ p := hp.two_le
+  refine ⟨p/2, by omega, show p/2 < p-1 by omega, ?_⟩
+  intro j hij hj
+  have h : jacobiSym (seq (j+1) : ℤ) p = 1 := hP i j hij hi hj
+  rw [← jacobiSym.legendreSym.to_jacobiSym] at h
+  have he := legendreSym.eq_pow p (seq (j+1) : ℤ)
+  rw [h,Int.cast_one,Int.cast_natCast] at he
+  exact he.symm
+
 /-- Count by multiplier size, with no restriction on when these primes occur. -/
 theorem count_positive (hP : PositivePairs P) (S : Finset ℕ) {X m : ℕ} (hm : 4 ≤ m)
     (hs : ∀ i ∈ S, P i ∧ seq (i+1) < X) (hsize : 2*m ≤ S.card) :
-    m^4 ≤ 48 * X^3 := by
-  let e := S.orderEmbOfFin rfl
-  let u : Fin m → Fin S.card := fun i => ⟨i.val, by omega⟩
-  let v : Fin m → Fin S.card := fun i => ⟨m + i.val, by omega⟩
-  let f (i : Fin S.card) := seq (e i + 1)
-  have hinj : Function.Injective f := fun i j he =>
-    e.injective (Nat.succ.inj (seq_injective _ _ he))
-  let A := univ.image (fun i => f (u i))
-  let B := univ.image (fun i => f (v i))
-  have ha : A.card = m := by
-    have hu : Function.Injective u := fun _ _ he => Fin.ext (congrArg (Fin.val (n := S.card)) he)
-    rw [show A = univ.image (f ∘ u) from rfl, card_image_of_injective _ (hinj.comp hu)]
-    simp
-  have hb : B.card = m := by
-    have hv : Function.Injective v := fun _ _ he =>
-      Fin.ext (Nat.add_left_cancel (congrArg Fin.val he))
-    rw [show B = univ.image (f ∘ v) from rfl, card_image_of_injective _ (hinj.comp hv)]
-    simp
-  have hf (i : Fin S.card) := hs (e i) (S.orderEmbOfFin_mem rfl i)
-  apply rectangle _ _ _ ha hb hm
-  · intro p hp
-    obtain ⟨i, _, rfl⟩ := mem_image.mp hp
-    refine ⟨seq_nat_prime _, ?_, (hf _).2⟩
-    intro he
-    have := seq_injective _ 0 (he.trans seq_zero.symm : seq (e (u i) + 1) = seq 0)
-    omega
-  · intro p hp
-    obtain ⟨i, _, rfl⟩ := mem_image.mp hp
-    exact ⟨seq_nat_prime _, (hf _).2⟩
-  · intro p hp q hq
-    obtain ⟨i, _, rfl⟩ := mem_image.mp hp
-    obtain ⟨j, _, rfl⟩ := mem_image.mp hq
-    have hij : u i < v j := show i.val < m + j.val from by omega
-    exact hP _ _ (e.strictMono hij) (hf (u i)).1 (hf (v j)).1
-
-private theorem scale_count (hP : PositivePairs P) (S : Finset ℕ) (k : ℕ)
-    (hs : ∀ i ∈ S, P i ∧ seq (i+1) < 16^k) :
-    S.card ≤ 8 * 8^k := by
-  by_contra! h
-  have h8 : 0 < 8^k := by positivity
-  have hu := count_positive hP S (m := 4 * 8^k) (by omega) hs (by omega)
-  rw [mul_pow, ← pow_mul, Nat.mul_comm k 4, pow_mul,
-    ← pow_mul 16 k 3, Nat.mul_comm k 3, pow_mul] at hu
-  have : 0 < 4096^k := by positivity
-  norm_num at hu
-
-private theorem sum_bound (hP : PositivePairs P) (k : ℕ) (S : Finset ℕ)
-    (hs : ∀ i ∈ S, P i ∧ seq (i+1) < 16^k) :
-    ∑ i ∈ S, (1 : ℝ) / seq (i+1) ≤ 128 * (1 - (1/2 : ℝ)^k) := by
-  induction k generalizing S with
-  | zero =>
-    have : S = ∅ := eq_empty_of_forall_notMem fun i hi => by
-      have := (hs i hi).2
-      have := (seq_nat_prime (i+1)).two_le
-      simp_all
-    simp [this]
-  | succ k ih =>
-    let T := S.filter fun i => seq (i+1) < 16^k
-    have hT : T ⊆ S := filter_subset _ _
-    have hl := ih T (fun i hi => ⟨(hs i (hT hi)).1, (mem_filter.mp hi).2⟩)
-    have hu : ∑ i ∈ S \ T, (1 : ℝ) / seq (i+1) ≤ 64 * (1/2 : ℝ)^k := by
-      calc
-        _ ≤ ∑ _i ∈ S \ T, (1 : ℝ) / 16^k := by
-          refine sum_le_sum fun i hi => ?_
-          obtain ⟨hi, hno⟩ := mem_sdiff.mp hi
-          have hge : 16^k ≤ seq (i+1) :=
-            le_of_not_gt fun hlt => hno (mem_filter.mpr ⟨hi, hlt⟩)
-          gcongr
-          exact_mod_cast hge
-        _ = ((S \ T).card : ℝ) * (1 / 16^k) := by simp
-        _ ≤ 8 * (8:ℝ)^(k+1) * (1 / 16^k) := by
-          have hc := (card_le_card (sdiff_subset (s := S) (t := T))).trans
-            (scale_count hP S (k+1) hs)
-          gcongr
-          exact_mod_cast hc
-        _ = _ := by
-          rw [pow_succ, show (1/2 : ℝ) = 8/16 by norm_num, div_pow]
-          ring
-    rw [← sum_sdiff hT, pow_succ]
-    linarith
+    m^4 ≤ 48 * X^3 := MultiplierPowers.count (restricted hP) S hm hs hsize
 
 /-- A family with only positive pairs has finite reciprocal mass. -/
 theorem positive_summable [DecidablePred P] (hP : PositivePairs P) :
-    Summable (fun n => if P n then (1 : ℝ) / seq (n+1) else 0) := by
-  apply summable_of_sum_le (c := 128)
-  · intro i
-    simp only [Pi.zero_apply]
-    split <;> positivity
-  intro S
-  rw [← sum_filter]
-  let k := S.sup fun i => seq (i+1)
-  have hv : k < 16^k := Nat.lt_pow_self (by decide)
-  refine (sum_bound hP k _ (fun i hi => ⟨(mem_filter.mp hi).2,
-    lt_of_le_of_lt (le_sup (f := fun i => seq (i+1)) (mem_filter.mp hi).1) hv⟩)).trans ?_
-  nlinarith [show 0 ≤ (1/2 : ℝ)^k by positivity]
+    Summable (fun n => if P n then (1 : ℝ) / seq (n+1) else 0) :=
+  MultiplierPowers.summable (restricted hP)
 
 end
 
