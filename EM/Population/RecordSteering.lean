@@ -39,7 +39,7 @@ private theorem crt (y : ℕ) (f : ℕ → ℕ) :
   obtain ⟨t,ht⟩ := Nat.chineseRemainderOfFinset f id (primes y) hn hc
   exact ⟨t, fun r hr hy => ht r (mem_primes.mpr ⟨hr,hy⟩)⟩
 
-private theorem prime_crt (y : ℕ) (f : ℕ → ℕ)
+theorem prime_crt (y : ℕ) (f : ℕ → ℕ)
     (hu : ∀ r : ℕ, r.Prime → r ≤ y → ¬ r ∣ f r) :
     ∃ p : ℕ, p.Prime ∧ y < p ∧ ∀ r : ℕ, r.Prime → r ≤ y → p ≡ f r [MOD r] := by
   obtain ⟨t,ht⟩ := crt y f
@@ -82,7 +82,7 @@ private theorem record_prime {q y : ℕ} [Fact q.Prime] (hq : q ≤ y)
   · intro r hr hy h
     simpa [f,h] using ht r hr hy
 
-private theorem spare (r : ℕ) [Fact r.Prime] (hr : 3 < r) (a b : ZMod r) :
+theorem spare (r : ℕ) [Fact r.Prime] (hr : 3 < r) (a b : ZMod r) :
     ∃ u : ℕ, ¬ r ∣ u ∧ (u : ZMod r)*a ≠ -1 ∧ (u : ZMod r)*b ≠ -1 := by
   let S : Finset (ZMod r) := {0,-a⁻¹,-b⁻¹}
   have hh : S.card ≤ 3 := by
@@ -135,13 +135,14 @@ private theorem no_small {m k y r : ℕ} (hm : Ready m k y) (hr : r.Prime) (hy :
 
 /-- Move the target coordinate to any chosen nonzero residue. The next
 Euclid number has no small divisor other than possibly the target. -/
-theorem move {m d k y q : ℕ} [Fact q.Prime] (hm : Ready m k y) (hq : q ≤ y)
-    (hy : 3 ≤ y) (heven : m = 2*d) (hu : ∀ r : ℕ, r.Prime → r ≤ y → ¬ r ∣ d)
+theorem move_base {b m d k y q : ℕ} [Fact q.Prime] (hm : Ready m k y) (hq : q ≤ y)
+    (hy : 3 ≤ y) (hb : 1 ≤ b) (hby : b ≤ y) (hseed : m = b*d)
+    (hu : ∀ r : ℕ, r.Prime → r ≤ y → ¬ r ∣ d)
     (hx : (genProd m k : ZMod q) ≠ 0) {a : ZMod q} (ha : a ≠ 0) :
-    ∃ s : ℕ, s.Prime ∧ genSeq (2*s) k < s ∧ Agree y m (2*s) ∧
-      (∀ i < k, genSeq (2*s) i = genSeq m i) ∧
-      y < genSeq (2*s) k ∧ (genProd (2*s) (k+1) : ZMod q) = a ∧
-      ∀ r : ℕ, r.Prime → r ≤ genSeq (2*s) k → r ≠ q → ¬ r ∣ genProd (2*s) (k+1) + 1 := by
+    ∃ s : ℕ, s.Prime ∧ genSeq (b*s) k < s ∧ Agree y d s ∧ Agree y m (b*s) ∧
+      (∀ i < k, genSeq (b*s) i = genSeq m i) ∧
+      y < genSeq (b*s) k ∧ (genProd (b*s) (k+1) : ZMod q) = a ∧
+      ∀ r : ℕ, r.Prime → r ≤ genSeq (b*s) k → r ≠ q → ¬ r ∣ genProd (b*s) (k+1) + 1 := by
   obtain ⟨p,hp,hpy,hpq,hone⟩ := record_prime hq (div_ne_zero ha hx)
   let : Fact p.Prime := ⟨hp⟩
   let A := seedCofactor m k
@@ -151,14 +152,14 @@ theorem move {m d k y q : ℕ} [Fact q.Prime] (hm : Ready m k y) (hq : q ≤ y)
     refine Finset.prod_ne_zero_iff.mpr fun i hi => ?_
     exact fun h => Nat.not_dvd_of_pos_of_lt (genSeq_prime hm.pos i).pos
       ((hm.past _ (mem_range.mp hi)).trans_lt hpy) ((ZMod.natCast_eq_zero_iff _ _).mp h)
-  have htwo : (2 : ZMod p) ≠ 0 := by
-    have hn := Nat.not_dvd_of_pos_of_lt (by decide : 0 < 2) (by omega : 2 < p)
-    simpa using mt (ZMod.natCast_eq_zero_iff 2 p).mp hn
+  have hbase : (b : ZMod p) ≠ 0 :=
+    mt (ZMod.natCast_eq_zero_iff b p).mp
+      (Nat.not_dvd_of_pos_of_lt hb (hby.trans_lt hpy))
   have hsp (r : ℕ) (hr : r.Prime) (hry : y < r) :=
-    @spare r ⟨hr⟩ (by omega) (2*A) (2*A*p)
+    @spare r ⟨hr⟩ (by omega) ((b : ZMod r)*A) ((b : ZMod r)*A*p)
   choose g hg using hsp
   let f (r : ℕ) := if h : y < r then
-      if r = p then (-(2*(A : ZMod p))⁻¹).val else
+      if r = p then (-((b : ZMod p)*A)⁻¹).val else
       if hr : r.Prime then g r hr h else 1
     else d
   have hf (r : ℕ) (hr : r.Prime) (_ : r ≤ p) : ¬ r ∣ f r := by
@@ -166,21 +167,22 @@ theorem move {m d k y q : ℕ} [Fact q.Prime] (hm : Ready m k y) (hq : q ≤ y)
     · by_cases he : r = p
       · subst r
         rw [← ZMod.natCast_eq_zero_iff]
-        simp [f,hpy,htwo,hA]
+        simp [f,hpy,hbase,hA]
       simpa [f,h,he,hr] using (hg r hr h).1
     simpa [f,h] using hu r hr (by omega)
   obtain ⟨s,hprime,hbig,ht⟩ := prime_crt p f hf
-  let t := 2*s
+  let t := b*s
   have htp : (t : ZMod p) * (A : ZMod p) = -1 := by
     unfold t
     rw [Nat.cast_mul, (ZMod.natCast_eq_natCast_iff _ _ _).mpr (ht p hp le_rfl)]
     simp [f,hpy]
     field_simp
-  have htpos : 1 ≤ t := by unfold t; omega
-  have hag : Agree y m t := fun r hr hry => by
-    rw [heven]
-    apply Nat.ModEq.mul_left
+  have htpos : 1 ≤ t := Nat.mul_pos hb hprime.pos
+  have hag' : Agree y d s := fun r hr hry => by
     simpa [f,not_lt.mpr hry] using (ht r hr (hry.trans hpy.le)).symm
+  have hag : Agree y m t := fun r hr hry => by
+    rw [hseed]
+    exact (hag' r hr hry).mul_left _
   obtain ⟨hs,hmod⟩ := preserve hm htpos hag
   have hprod : genProd t k = t*A := by
     rw [genProd_eq_seed_mul_cofactor]
@@ -213,7 +215,7 @@ theorem move {m d k y q : ℕ} [Fact q.Prime] (hm : Ready m k y) (hq : q ≤ y)
     by_cases hry : r ≤ y
     · exact no_small hm hr hry (((hmod r hr hry).add_right 1).dvd_iff (dvd_refl _)|>.mpr hrd)
     exact (hsafe r hr (by omega) h).1 hrd
-  refine ⟨s,hprime,he.symm ▸ hbig,hag,hs,show y < genSeq t k by omega,?_,?_⟩
+  refine ⟨s,hprime,he.symm ▸ hbig,hag',hag,hs,show y < genSeq t k by omega,?_,?_⟩
   · change (genProd t (k+1) : ZMod q) = a
     rw [genProd_succ, Nat.cast_mul, he, hpq,
       ← (ZMod.natCast_eq_natCast_iff _ _ _).mpr (hmod q Fact.out hq)]
@@ -229,7 +231,16 @@ theorem move {m d k y q : ℕ} [Fact q.Prime] (hm : Ready m k y) (hq : q ≤ y)
   · exact (hsafe r hr (by omega) hlt).2
   exact fun h => hr.ne_one (Nat.dvd_one.mp ((Nat.dvd_add_right (dvd_mul_left r _)).mp h))
 
-
+/-- Specialization to base 2. -/
+theorem move {m d k y q : ℕ} [Fact q.Prime] (hm : Ready m k y) (hq : q ≤ y)
+    (hy : 3 ≤ y) (heven : m = 2*d) (hu : ∀ r : ℕ, r.Prime → r ≤ y → ¬ r ∣ d)
+    (hx : (genProd m k : ZMod q) ≠ 0) {a : ZMod q} (ha : a ≠ 0) :
+    ∃ s : ℕ, s.Prime ∧ genSeq (2*s) k < s ∧ Agree y m (2*s) ∧
+      (∀ i < k, genSeq (2*s) i = genSeq m i) ∧
+      y < genSeq (2*s) k ∧ (genProd (2*s) (k+1) : ZMod q) = a ∧
+      ∀ r : ℕ, r.Prime → r ≤ genSeq (2*s) k → r ≠ q → ¬ r ∣ genProd (2*s) (k+1) + 1 := by
+  obtain ⟨s,hp,hb,_,h⟩ := move_base hm hq hy (by decide : 1 ≤ 2) (by omega) heven hu hx ha
+  exact ⟨s,hp,hb,h⟩
 
 private theorem agree_prod {y m t q i : ℕ} (hag : Agree y m t)
     (hq : q.Prime) (hqy : q ≤ y) (hs : ∀ j < i, genSeq t j = genSeq m j) :

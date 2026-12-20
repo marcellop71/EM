@@ -115,7 +115,8 @@ end PF1Cubic
 """)
 
 print("end\nsection")
-emit("Population/ClassInfinitude", "namespace EuclidClasses", "theorem seq_zero'")
+emit("Population/ClassInfinitude", "namespace EuclidClasses", "theorem three_dvd_prod")
+emit("Population/ClassInfinitude", "theorem seq_odd ", "/-- `E_n ≡ 3")
 print("end EuclidClasses")
 emit("Equidist/SelfAvoidance", "private theorem prod_lt_succ", "/-- **Walk telescoping")
 print("open Finset\nnamespace EuclidRadical")
@@ -156,5 +157,27 @@ theorem fresh_skipped :
 #print axioms TowerOverlap.gcd_bound
 #print axioms TowerOverlap.uniform_escape
 #print axioms PrimeRun.radical
+end PF1Cubic
+""")
+
+emit("Population/CriticalSigns", "open Mullin AutonomousBranch")
+print("""
+namespace PF1Cubic
+open CriticalSigns
+
+theorem excluded {n k q : ℕ} [Fact q.Prime] (hn : 4 ≤ n)
+    (hd : q ∣ tower (prod n+1) (k+2)) (h : ¬ Compatible q) :
+    (tower (prod n+1) (k+2)).primeFactors.Nontrivial :=
+  incompatible_hit input hn hd h
+
+theorem incompatible_floor
+    (h : ∀ N : ℕ, ∃ n k q : ℕ, ∃ _ : Fact q.Prime,
+      N ≤ n ∧ q ∣ tower (prod n+1) (k+2) ∧ ¬ Compatible q) : InfinitelyManyComposite :=
+  infinitelyManyComposite_of_incompatible input h
+
+#print axioms CriticalSigns.Path.unique
+#print axioms CriticalSigns.recover
+#print axioms PF1Cubic.excluded
+#print axioms PF1Cubic.incompatible_floor
 end PF1Cubic
 """)

@@ -237,6 +237,7 @@ import EM.Population.EuclidClosed
 import EM.Population.FeedbackSelection
 import EM.Population.CofactorReset
 import EM.Population.RecordSteering
+import EM.Population.SparseInsertions
 import EM.Population.QuadraticWindows
 import EM.Population.WindowLags
 import EM.Population.WindowModuli
@@ -263,6 +264,8 @@ import EM.Population.TowerMarks
 import EM.Population.TowerRadical
 import EM.Population.PrimeRun
 import EM.Population.CubicDescent
+import EM.Population.CriticalSigns
+import EM.Population.TowerTwist
 import EM.Population.TowerHits
 import EM.Population.CubicReturns
 import EM.Population.TowerOverlap
