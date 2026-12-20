@@ -265,6 +265,9 @@ import EM.Population.TowerRadical
 import EM.Population.PrimeRun
 import EM.Population.CubicDescent
 import EM.Population.CriticalSigns
+import EM.Population.PeriodicSigns
+import EM.Population.IncompatiblePrimes
+import EM.Population.AuxiliaryOverlap
 import EM.Population.TowerTwist
 import EM.Population.TowerHits
 import EM.Population.CubicReturns

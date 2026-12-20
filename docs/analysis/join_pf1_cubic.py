@@ -19,6 +19,7 @@ emit("Core/Euclid", "namespace Euclid")
 emit("Core/Defs", "namespace Mullin")
 print("open Mullin Euclid\nnamespace Mullin")
 emit("Core/ResidueWalk", "theorem seq_dvd_succ_prod", "/-- **The auto-hit")
+emit("Core/Conjectures", "def MullinConjecture", "-- ===")
 emit("Core/Conjectures", "theorem coprime_of_prime_not_dvd")
 print("namespace MullinGroup")
 emit("Group/Core", "theorem isPrime_iff_natPrime", "/-- Convert from our")
@@ -179,5 +180,79 @@ theorem incompatible_floor
 #print axioms CriticalSigns.recover
 #print axioms PF1Cubic.excluded
 #print axioms PF1Cubic.incompatible_floor
+end PF1Cubic
+""")
+
+print("namespace UniformFreezing")
+emit("Population/UniformFreezing", "theorem jacobiSym_neg_one_mod_four", "/-! ## 3.")
+emit("Population/UniformFreezing", "theorem two_not_square_zmod_three", "/-- **Theorem A.")
+print("end UniformFreezing\nnamespace EuclidClasses")
+emit("Population/ClassInfinitude", "theorem euclid_mod_three", "theorem seq_odd ")
+print("end EuclidClasses")
+emit("Population/PeriodicSigns", "open Mullin AutonomousBranch")
+emit("Population/IncompatiblePrimes", "open Finset BackwardLevels", "/-- Keep any finite prefix")
+print("""
+end IncompatiblePrimes
+namespace PF1Cubic
+open IncompatiblePrimes
+
+theorem suffix_test {a k d q : ℕ} [Fact q.Prime] (ha : a%4 = 2)
+    (h3 : CubicDescent.SingleThree a) (ht : tower (a+1) k = q)
+    (hd : d ≤ k) (hdeep : PeriodicSigns.Deep k d) : PeriodicSigns.Test q d :=
+  PeriodicSigns.test_prime input ha h3 ht hd hdeep
+
+theorem shared_floor
+    (h : ∀ N : ℕ, ∃ n p i : ℕ, N ≤ n ∧ Excluded p ∧
+      p ∣ value ((parameter n)^3) ∧ p ∣ prod i+1) : InfinitelyManyComposite :=
+  floor_of_shared input h
+
+theorem occurrence_of_hit {p n : ℕ} (hn : 4 ≤ n) (hp : Excluded p)
+    (hd : p ∣ prod (n+2)+1) (h₀ : (prod n+1).Prime) (h₁ : (prod (n+1)+1).Prime) :
+    (prod (n+2)+1).primeFactors.Nontrivial := occurrence input hn hp hd h₀ h₁
+
+theorem negative_floor
+    (h : ∀ B : ℕ, ∃ N m : ℕ, B ≤ N ∧ partialSign N m = -1) : InfinitelyManyComposite :=
+  floor_of_negative input h
+
+#print axioms PF1Cubic.negative_floor
+#print axioms IncompatiblePrimes.eventually_negative
+#print axioms PeriodicSigns.recover_suffix
+#print axioms PF1Cubic.suffix_test
+#print axioms IncompatiblePrimes.supply
+#print axioms IncompatiblePrimes.fresh
+#print axioms IncompatiblePrimes.simultaneous
+#print axioms PF1Cubic.occurrence_of_hit
+#print axioms PF1Cubic.shared_floor
+end PF1Cubic
+""")
+
+emit("Population/AuxiliaryOverlap", "open Polynomial Mullin", "/-- After the first discarded")
+print("""
+#print axioms AuxiliaryOverlap.fixed
+#print axioms AuxiliaryOverlap.finite_bound
+#print axioms AuxiliaryOverlap.floor_of_overlap
+#print axioms AuxiliaryOverlap.run_bound
+#print axioms AuxiliaryOverlap.selected_window
+end AuxiliaryOverlap
+end
+
+namespace PF1Cubic
+open AuxiliaryOverlap Polynomial
+
+theorem skipped_outside {F : ℤ[X]} (hF : (F.leadingCoeff : ZMod 3) ≠ 0) :
+    ∃ B, ∀ n ≥ B, ∀ k ≥ 2, PrimeRun.Run n k → ¬(prod (n+k)+1).Prime →
+      (∀ j ≤ k, F.eval (↑(prod (n+j)/3) : ℤ) ≠ 0) →
+      ∃ p : ℕ, p.Prime ∧ Mullin.seq (n+k+1) < p ∧ p ∣ prod (n+k)+1 ∧
+        ¬p^2 ∣ prod (n+k)+1 ∧ ∀ j ≤ k, ¬p ∣ (F.eval (↑(prod (n+j)/3) : ℤ)).natAbs :=
+  AuxiliaryOverlap.skipped_outside abc hF
+
+theorem after_run :
+    ∃ B, ∀ n ≥ B, ∀ k ≥ 2, PrimeRun.Run n k → ¬(prod (n+k)+1).Prime →
+      ∃ p : ℕ, p.Prime ∧ Mullin.seq (n+k+1) < p ∧ p ∣ prod (n+k)+1 ∧
+        ¬p^2 ∣ prod (n+k)+1 ∧ ∀ j ≤ k, ¬p ∣ selectedValue (n+j) :=
+  AuxiliaryOverlap.after_run abc
+
+#print axioms PF1Cubic.skipped_outside
+#print axioms PF1Cubic.after_run
 end PF1Cubic
 """)
