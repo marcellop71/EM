@@ -27,10 +27,10 @@ it is a purely algebraic consequence of `P = m * c` — the seed factor `m`
 multiplies both residues equally, so a revisit of the cofactor residue is a
 revisit of the full orbit residue, and the earlier visit was exposed.
 
-Consequently the exposed cofactor residues of a genuine capture-free run are
-pairwise distinct, and moreover avoid both `0` and `-(m mod r)⁻¹`, giving the
-uncaptured bound `card_visitedSet_le_sub_two`: at most `r - 2` exposed steps
-before `r` is forced.
+While `r` is absent from the accumulator, the exposed cofactor residues
+avoid both `0` and `-(m mod r)⁻¹`. Thus `card_visitedSet_le_sub_two` bounds
+the number of distinct residues by `r - 2`. Exposed steps can revisit those
+residues, so the bound gives no deadline for capture.
 
 ## Lemma B (finite orbits are CRT functions of the seed)
 

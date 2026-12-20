@@ -1,0 +1,59 @@
+# Mullin from the seed 2 — status and research plan
+
+20 December 2026 · Baseline at commit `a5a28dd` · [Technical derivations of the two targets](mullin_strategy_2026-12-20.md) · [Lean](../../EM/Population/PredecessorSieve.lean)
+
+**The unsolved step is to control the order in which the greedy rule selects primes.** We can now say exactly how much concentration a single missed prime would force if the missed primes had finite reciprocal sum. I would try to rule out that concentration first. A separate lower bound on the number of small primes ever chosen would still be needed.
+
+## Where we are
+
+Write \(P_0=2\), \(E_i=P_i+1=p_i c_i\), \(p_i\) the least prime factor of \(E_i\), and \(P_{i+1}=P_i p_i\). In Lean, \(p_i\) is `Mullin.seq (i+1)`. The seed counts as selected. Let \(M\) be the primes never selected. Each implication in the following chain is proved in the repository. The four assertions themselves remain open here.
+
+\[
+ M=\varnothing
+ \ \Longrightarrow\ \sum_{r\in M}1/r<\infty\quad(\mathrm{WM})
+ \ \Longrightarrow\ \sum_i1/p_i=\infty
+ \ \Longrightarrow\ E_i\text{ is composite infinitely often}.
+\]
+
+The [head theorem](../../EM/Population/HeadDynamics.lean) gives a precise contradiction to aim for. If \(M\ne\varnothing\), eventually the smallest prime absent from the product is the same \(r=\min M\). Then \(P_i\) is never \(0\) or \(-1\) modulo \(r\). At \(-1\) all smaller primes would already divide the product, so the next choice would be \(r\).
+
+| Evidence | What it leaves open |
+|---|---|
+| [Tower obstructions and auxiliary factors](excluded_primes_2026-12-20.md) exclude infinitely many potential prime endpoints. The PF1 inputs also constrain the discarded factors when a run ends. | An actual prime run could avoid every excluded endpoint. Its termination needs a separate proof. |
+| [Generation and cofactor estimates](multiplier_powers_2026-12-19.md) discard exceptional stages of finite reciprocal sum even inside a chosen family. | Generators allow arbitrary products. The chronological product is prescribed. |
+| [Transitions under WM](recap_2026-12-19.md) give all reduced multiplier classes and force two recurrent departures from one state at a missed prime. | The departures can both stay in the allowed states. |
+| [Sparse changes of the rule](../../EM/Population/SparseInsertions.lean) allow a permanent miss with arbitrarily long genuine greedy blocks. | A proof that ignores rare steps risks applying to this altered orbit. |
+| [PF1 review](breakthrough_2026-12-20.md) traces the rank, reciprocity and prime-set inputs available there. | No transfer from these inputs to a bound on the actual order has been established. |
+
+## Two quantitative targets
+
+Measure any family of stages \(T\) by
+\[
+ \mu_X(T)=\frac{1}{\log\log X}\sum_{i\in T,\ p_i\le X}\frac1{p_i}.
+\]
+Order matters in defining \(T\). The cutoff is by prime size, with **no deadline** on the selection time. Distinctness makes this a finite sum.
+
+**A. Get to WM.** A test at \(r\) fails when \(p_i\equiv1\pmod r\) but \(c_i\not\equiv1\pmod r\). Seek one \(\delta>0\) such that for every finite list of prime tests, the steps passing them all have mass at least \(\delta\) for arbitrarily large \(X\). This is equivalent to WM. Already the empty list requires positive upper harmonic density. Under WM the limiting mass equals the product of \(1-1/(r-1)\) over the missed primes in the list. A single large miss would cost very little.
+
+**B. Exclude one miss under WM.** For a prime \(r\ge3\) and \(2\le b<r\) count stages at which the two integers
+\[
+ bP_i+1,\qquad bP_{i+1}+1
+\]
+both have least prime factor \(r\). Call their mass \(R_{b,r}(X)\). Seek arbitrarily large common \(X\) for each \(r\) at which every such mass is at most \(1/(r-1)^2\).
+
+At the least permanent miss, every late selection in \(1\bmod r\) has exactly one such \(b\), namely \(-P_i^{-1}\bmod r\). The missing value \(b=1\) would force capture. Under WM the progression has mass tending to \(1/(r-1)\). Hence the \(r-2\) permitted values would have to carry more than their combined allowance by \(1/(r-1)^2\) in the limit. The [Lean equivalence](../../EM/Population/PredecessorSieve.lean) is `mullin_iff_repeats`. Neither estimate has been proved.
+
+## First experiment on paper
+
+Fix \(r,b\) and keep both the selection time \(i\) and the prime \(p=p_i\). For \(j<i\), write \(W(j,i)=\prod_{j\le t<i}p_t\). Then
+\[
+ E_j W(j,i)\equiv W(j,i)-1\pmod p.
+\]
+Thus \(W(j,i)=1\bmod p\) exactly at earlier hits of \(p\). Greediness excludes every such return with \(p_j>p\). For \(Y<p\le2Y\), at most \(\pi(2Y)\) earlier stages escape that exclusion, even if \(i\) is enormous. At earlier stages in the same \(b\) class we simultaneously know \(W(j,i)=1\bmod r\).
+
+1. Remove stages with \(p_i>i^2\) at finite reciprocal cost. Separate \(i\ge4Y\) from the complementary range. A bound for either range alone must be combined with a bound for the other.
+2. Seek a restriction on many actual windows at once. The endpoint \(i\) is special because \(P_i=-1\bmod p\). Two earlier exposed stages can share a residue. The bound on distinct residues in [SeedTypes](../../EM/Population/SeedTypes.lean) gives no upper bound on the number of visits.
+3. Test any proposed saving against the required fraction. The mean share of the progression at a hypothetical least miss is \(1/(r-2)\). The target share is \(1/(r-1)\). A saving in one class is useful only with control of the others. Averaging over seeds, assuming independent returns or checking only a fixed prefix cannot supply that control.
+4. For A, try to produce a finite prefix with the lower bound for each successful \(X\). For B, an upper bound from prefixes has to work for **all** prefix lengths at that \(X\). This asymmetry makes delayed selections the first place to look for an obstruction.
+
+A useful intermediate result would bound a specified part of the reciprocal sum by exploiting a restriction on earlier legal selections. A new reformulation of the two open estimates alone would leave the central difficulty in place.
