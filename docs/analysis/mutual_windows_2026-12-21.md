@@ -20,7 +20,7 @@ The previous [triple product argument](multiplier_powers_2026-12-19.md) worked w
 
 * Let $B$ contain $N\ge200$ distinct primes below $X$. Suppose at each prime $p\in A$ below $X$, at least $12N/25$ primes in $B$ satisfy $x^{d_p}=1\bmod p$ with $0<10d_p<p-1$. At least one tenth of the unordered triples have product in this kernel.
 * For a generator $g_p$, any integer $x$ passes at most one of the eleven tests $(g_p^a x)^{d_p}=1$ for $0\le a\le10$. Choose a translate passing at most one eleventh of the triples. The difference of the original and translated indicators has mean zero on a full period and mean at least $1/110$ on the triples.
-* The same second moment now gives $|A|N^3\le48\cdot110^2 X^3$ by [minority](../../EM/Population/MultiplierPowers.lean#L344). The translate can vary with $p$.
+* The same second moment now gives $|A|N^3\le48\cdot110^2 X^3$ by [minority](../../EM/Population/MultiplierPowers.lean#L380). The translate can vary with $p$.
 
 Consider $N$ stages from the same size block and slot group with few earlier linked partners, at most $8^k$ each. If $N>1024\cdot8^k$, counting ordered pairs forces at least $N/100$ moduli to pass the $12N/25$ threshold. This contradicts the preceding bound at $X=16^{k+1}$. The identical proof applies to later partners or smaller primes. [Summing over groups](../../EM/Population/WindowEscape.lean#L202) costs a convergent reciprocal sum.
 

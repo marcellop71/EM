@@ -25,10 +25,10 @@ def supplied (r j : ℕ) := ∃ s, passed r j s
 
 def power (r j : ℕ) := ∃ x : ℕ, prod j + 1 = x^r
 
-private theorem member (j : ℕ) : q j ∈ (prod j+1).primeFactors :=
+theorem member (j : ℕ) : q j ∈ (prod j+1).primeFactors :=
   Nat.mem_primeFactors.mpr ⟨seq_nat_prime _,QuadraticStep.seq_succ_dvd_euclid j,Nat.succ_ne_zero _⟩
 
-private theorem next_prime (hs : s ∈ (prod j+1).primeFactors.erase (q j)) :
+theorem next_prime (hs : s ∈ (prod j+1).primeFactors.erase (q j)) :
     s.Prime ∧ q j < s ∧ s ∣ prod j + 1 := by
   obtain ⟨hne,hs⟩ := mem_erase.mp hs
   obtain ⟨hp,hd,_⟩ := Nat.mem_primeFactors.mp hs

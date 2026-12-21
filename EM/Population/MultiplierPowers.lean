@@ -68,42 +68,48 @@ private theorem generator_order {p : ℕ} (hp : p.Prime) :
 section
 variable (d : ℕ → ℕ) (shift : ∀ p : ℕ, (ZMod p)ˣ)
 
+variable (target : ∀ p : ℕ, ZMod p)
+
 private noncomputable def score (p : ℕ) (x : ZMod p) : ℤ :=
-  (if x^(d p) = 1 then 1 else 0) -
-    (if ((shift p : ZMod p)*x)^(d p) = 1 then 1 else 0)
+  (if x^(d p) = target p then 1 else 0) -
+    (if ((shift p : ZMod p)*x)^(d p) = target p then 1 else 0)
 
-private noncomputable def chi (p n : ℕ) : ℤ := score d shift p n
+private noncomputable def chi (p n : ℕ) : ℤ := score d shift target p n
 
-private theorem chi_abs (p n : ℕ) : |chi d shift p n| ≤ 1 := by
+private theorem chi_abs (p n : ℕ) : |chi d shift target p n| ≤ 1 := by
   unfold chi score
   split_ifs <;> norm_num
 
-private theorem chi_add_mul (p n t : ℕ) : chi d shift p (n + p*t) = chi d shift p n := by
+private theorem chi_add_mul (p n t : ℕ) : chi d shift target p (n + p*t) = chi d shift target p n := by
   simp [chi]
 
-private theorem mean (p : ℕ) [Fact p.Prime] : ∑ x : ZMod p, score d shift p x = 0 := by
+private theorem mean (p : ℕ) [Fact p.Prime] : ∑ x : ZMod p, score d shift target p x = 0 := by
   unfold score
   rw [sum_sub_distrib,sub_eq_zero]
   exact (Equiv.sum_comp (shift p).mulLeft
-    (fun x : ZMod p => if x^(d p) = 1 then (1:ℤ) else 0)).symm
+    (fun x : ZMod p => if x^(d p) = target p then (1:ℤ) else 0)).symm
 
-private theorem on_kernel {p n : ℕ} (hp : p.Prime) (hd : 0 < d p ∧ d p < p-1)
-    (hn : (n : ZMod p)^(d p) = 1) : chi d generator p n = 1 := by
+private theorem on_coset {p n : ℕ} (hp : p.Prime) (hd : 0 < d p ∧ d p < p-1)
+    (ht : target p ≠ 0) (hn : (n : ZMod p)^(d p) = target p) :
+    chi d generator target p n = 1 := by
+  let : Fact p.Prime := ⟨hp⟩
   have hne : (generator p : ZMod p)^(d p) ≠ 1 := by
     intro he
     have hu := orderOf_dvd_of_pow_eq_one he
     rw [generator_order hp] at hu
     exact hd.2.not_ge (Nat.le_of_dvd hd.1 hu)
-  simp [chi,score,mul_pow,hn,hne]
+  have hu : (generator p : ZMod p)^(d p) * target p ≠ target p :=
+    fun he => hne (mul_right_cancel₀ ht (he.trans (one_mul _).symm))
+  simp [chi,score,mul_pow,hn,hu]
 
 private theorem complete {p q : ℕ} (hp : p.Prime) (hq : q.Prime)
     (hne : p ≠ q) :
-    ∑ i ∈ range (p*q), chi d shift p i * chi d shift q i = 0 := by
+    ∑ i ∈ range (p*q), chi d shift target p i * chi d shift target q i = 0 := by
   let : Fact p.Prime := ⟨hp⟩
   let : Fact q.Prime := ⟨hq⟩
   let e := ZMod.chineseRemainder ((Nat.coprime_primes hp hq).mpr hne)
   let f : ZMod p × ZMod q → ℤ := fun x =>
-    score d shift p x.1 * score d shift q x.2
+    score d shift target p x.1 * score d shift target q x.2
   calc
     _ = ∑ x : ZMod (p*q), f (e x) := by
       refine sum_bij' (fun i _ => (i : ZMod (p*q))) (fun x _ => x.val)
@@ -114,13 +120,13 @@ private theorem complete {p q : ℕ} (hp : p.Prime) (hq : q.Prime)
         rfl
     _ = ∑ x, f x := e.toEquiv.sum_comp f
     _ = 0 := by
-      have hz := mean d shift p
+      have hz := mean d shift target p
       rw [Fintype.sum_prod_type, sum_comm]
       simp only [f, ← sum_mul, hz, zero_mul, sum_const_zero]
 
 private theorem incomplete {p q : ℕ} (hp : p.Prime) (hq : q.Prime)
     (hne : p ≠ q) (L : ℕ) :
-    ∑ i ∈ range L, chi d shift p i * chi d shift q i ≤ (p : ℤ) * q := by
+    ∑ i ∈ range L, chi d shift target p i * chi d shift target q i ≤ (p : ℤ) * q := by
   induction L using Nat.strong_induction_on with
   | _ L ih =>
     by_cases h : L < p*q
@@ -128,23 +134,23 @@ private theorem incomplete {p q : ℕ} (hp : p.Prime) (hq : q.Prime)
         _ ≤ ∑ _i ∈ range L, (1 : ℤ) := by
           refine sum_le_sum fun i _ => le_trans (le_abs_self _) ?_
           rw [abs_mul]
-          exact (mul_le_mul (chi_abs d shift p i) (chi_abs d shift q i) (abs_nonneg _) (by decide)).trans
+          exact (mul_le_mul (chi_abs d shift target p i) (chi_abs d shift target q i) (abs_nonneg _) (by decide)).trans
             (by decide)
         _ ≤ (p : ℤ)*q := by simp; exact_mod_cast h.le
     · have hpos := Nat.mul_pos hp.pos hq.pos
       have hh := ih (L - p*q) (by omega)
       conv_lhs => arg 1; arg 1; rw [← Nat.add_sub_of_le (le_of_not_gt h)]
-      rw [sum_range_add, complete d shift hp hq hne, zero_add]
+      rw [sum_range_add, complete d shift target hp hq hne, zero_add]
       refine le_trans (le_of_eq (sum_congr rfl fun i _ => ?_)) hh
       rw [Nat.add_comm (p*q), chi_add_mul, Nat.mul_comm p q, chi_add_mul]
 
 /-- A second moment with one incomplete block per off-diagonal pair. -/
 private theorem moment {A : Finset ℕ} {X : ℕ}
     (ha : ∀ p ∈ A, p.Prime ∧ (0 < d p ∧ d p < p-1) ∧ p < X) :
-    ∑ i ∈ range (X^3), (∑ p ∈ A, chi d shift p i)^2 ≤
+    ∑ i ∈ range (X^3), (∑ p ∈ A, chi d shift target p i)^2 ≤
       (A.card : ℤ) * ((X : ℤ)^3 + A.card * (X : ℤ)^2) := by
   have pair (p : ℕ) (hp : p ∈ A) (q : ℕ) (hq : q ∈ A) :
-      ∑ i ∈ range (X^3), chi d shift p i * chi d shift q i ≤
+      ∑ i ∈ range (X^3), chi d shift target p i * chi d shift target q i ≤
         (if p = q then (X : ℤ)^3 else 0) + (X : ℤ)^2 := by
     split_ifs with h
     · subst q
@@ -152,10 +158,10 @@ private theorem moment {A : Finset ℕ} {X : ℕ}
         _ ≤ ∑ _i ∈ range (X^3), (1 : ℤ) := by
           apply sum_le_sum
           intro i _
-          nlinarith [abs_le.mp (chi_abs d shift p i) |>.1, abs_le.mp (chi_abs d shift p i) |>.2]
+          nlinarith [abs_le.mp (chi_abs d shift target p i) |>.1, abs_le.mp (chi_abs d shift target p i) |>.2]
         _ ≤ _ := by simp
     · rw [zero_add, sq]
-      exact (incomplete d shift (ha p hp).1 (ha q hq).1 h _).trans
+      exact (incomplete d shift target (ha p hp).1 (ha q hq).1 h _).trans
         (by exact_mod_cast Nat.mul_le_mul (ha p hp).2.2.le (ha q hq).2.2.le)
   simp_rw [sq (∑ _p ∈ A, _), sum_mul, mul_sum]
   rw [sum_comm]
@@ -171,9 +177,9 @@ A positive mean on the distinct triple products gives a second moment bound. -/
 private theorem triples {A B : Finset ℕ} {X K : ℕ}
     (hb : ∀ q ∈ B, q.Prime ∧ q < X)
     (htest : ∀ p ∈ A, (B.card.choose 3 : ℤ) ≤
-      K * ∑ s ∈ B.powersetCard 3, chi d shift p (∏ q ∈ s, q)) :
+      K * ∑ s ∈ B.powersetCard 3, chi d shift target p (∏ q ∈ s, q)) :
     (B.card.choose 3 : ℤ) * (A.card : ℤ)^2 ≤
-      (K:ℤ)^2 * ∑ i ∈ range (X^3), (∑ p ∈ A, chi d shift p i)^2 := by
+      (K:ℤ)^2 * ∑ i ∈ range (X^3), (∑ p ∈ A, chi d shift target p i)^2 := by
   let v (s : Finset ℕ) := ∏ q ∈ s, q
   have inj : Set.InjOn v ↑(B.powersetCard 3) := by
     intro s hs t ht he
@@ -196,9 +202,9 @@ private theorem triples {A B : Finset ℕ} {X K : ℕ}
         have := (hb q (hsub hq)).2; omega)
       _ < X^3 := by rw [hcard]; exact Nat.pow_lt_pow_left (by omega) (by decide)
   let T := B.powersetCard 3
-  let f (s : Finset ℕ) := ∑ p ∈ A, chi d shift p (v s)
+  let f (s : Finset ℕ) := ∑ p ∈ A, chi d shift target p (v s)
   have lower (p : ℕ) (hp : p ∈ A) :
-      (T.card : ℤ) ≤ K * ∑ s ∈ T, chi d shift p (v s) := by
+      (T.card : ℤ) ≤ K * ∑ s ∈ T, chi d shift target p (v s) := by
     rw [show T.card = B.card.choose 3 from card_powersetCard 3 B]
     exact htest p hp
   have hs : (A.card:ℤ)*T.card ≤ K * ∑ s ∈ T, f s := by
@@ -213,7 +219,7 @@ private theorem triples {A B : Finset ℕ} {X K : ℕ}
     linarith [mul_le_mul_of_nonneg_left hs (Int.natCast_nonneg A.card)]
   rw [show B.card.choose 3 = T.card from (card_powersetCard 3 B).symm]
   refine hm.trans (mul_le_mul_of_nonneg_left ?_ (sq_nonneg _))
-  have hl := sum_le_sum_of_subset_of_nonneg (f := fun i => (∑ p ∈ A, chi d shift p i)^2)
+  have hl := sum_le_sum_of_subset_of_nonneg (f := fun i => (∑ p ∈ A, chi d shift target p i)^2)
     sub (fun _ _ _ => sq_nonneg _)
   rw [sum_image inj] at hl
   exact hl
@@ -222,15 +228,15 @@ private theorem translated {A B : Finset ℕ} {X m K : ℕ}
     (ha : ∀ p ∈ A, p.Prime ∧ (0 < d p ∧ d p < p-1) ∧ p < X)
     (hb : ∀ q ∈ B, q.Prime ∧ q < X)
     (htest : ∀ p ∈ A, (B.card.choose 3 : ℤ) ≤
-      K * ∑ s ∈ B.powersetCard 3, chi d shift p (∏ q ∈ s, q))
+      K * ∑ s ∈ B.powersetCard 3, chi d shift target p (∏ q ∈ s, q))
     (hmb : B.card = m) (hm : 4 ≤ m) :
     A.card * m^3 ≤ 48 * K^2 * X ^ 3 := by
   by_cases hz : A.card = 0
   · simp [hz]
   let a := A.card
   have ha0 : 0 < a := Nat.pos_of_ne_zero hz
-  have hu := (triples d shift hb htest).trans
-    (mul_le_mul_of_nonneg_left (moment d shift ha) (sq_nonneg _))
+  have hu := (triples d shift target hb htest).trans
+    (mul_le_mul_of_nonneg_left (moment d shift target ha) (sq_nonneg _))
   rw [hmb] at hu
   have hu' : m.choose 3 * a^2 ≤ K^2 * (a * (X^3 + a * X^2)) := by exact_mod_cast hu
   have hax : a ≤ X := by
@@ -252,6 +258,35 @@ private theorem translated {A B : Finset ℕ} {X m K : ℕ}
       exact Nat.mul_le_mul_left _ (hu'.trans (by gcongr))
     _ = _ := by ring
 
+/-- The selected primes in B can have any common nonzero power value
+at p. This value can vary independently with the earlier prime p. -/
+theorem cosets {A B : Finset ℕ} {X : ℕ}
+    (ha : ∀ p ∈ A, p.Prime ∧ (0 < d p ∧ d p < p-1) ∧ p < X)
+    (hb : ∀ q ∈ B, q.Prime ∧ q < X)
+    (ht : ∀ p ∈ A, ∃ z : ZMod p, z ≠ 0 ∧ ∀ q ∈ B, (q : ZMod p)^(d p) = z)
+    (hm : 4 ≤ B.card) : A.card * B.card^3 ≤ 48 * X^3 := by
+  have he (p : ℕ) : ∃ z : ZMod p, p ∈ A → z ≠ 0 ∧ ∀ q ∈ B, (q : ZMod p)^(d p) = z := by
+    by_cases h : p ∈ A
+    · obtain ⟨z,hz⟩ := ht p h
+      exact ⟨z,fun _ => hz⟩
+    exact ⟨0,fun hp => (h hp).elim⟩
+  choose z hz using he
+  let c (p : ℕ) := (z p)^3
+  have lower (p : ℕ) (hp : p ∈ A) :
+      (B.card.choose 3 : ℤ) ≤ (↑(1:ℕ) : ℤ) *
+        ∑ s ∈ B.powersetCard 3, chi d generator c p (∏ q ∈ s, q) := by
+    let : Fact p.Prime := ⟨(ha p hp).1⟩
+    have hu (s : Finset ℕ) (hs : s ∈ B.powersetCard 3) :
+        chi d generator c p (∏ q ∈ s, q) = 1 := by
+      obtain ⟨hsub,hcard⟩ := mem_powersetCard.mp hs
+      apply on_coset d c (ha p hp).1 (ha p hp).2.1 (pow_ne_zero _ (hz p hp).1)
+      rw [Nat.cast_prod,← Finset.prod_pow]
+      exact (prod_congr rfl fun q hq => (hz p hp).2 q (hsub hq)).trans
+        (by rw [prod_const,hcard])
+    rw [sum_congr rfl hu]
+    simp
+  simpa using translated d generator c ha hb lower rfl hm
+
 /-- A common set of m test primes bounds the number of exceptional
 moduli, which need not have the same size as the test set. -/
 theorem uneven {A B : Finset ℕ} {X m K : ℕ}
@@ -261,24 +296,25 @@ theorem uneven {A B : Finset ℕ} {X m K : ℕ}
       ∀ q ∈ G, (q : ZMod p)^(d p) = 1)
     (hmb : B.card = m) (hm : 4 ≤ m) :
     A.card * m^3 ≤ 48 * K^2 * X ^ 3 := by
-  apply translated d generator ha hb _ hmb hm
+  apply translated d generator (fun _ => 1) ha hb _ hmb hm
   let v (s : Finset ℕ) := ∏ q ∈ s, q
   let T := B.powersetCard 3
   have lower (p : ℕ) (hp : p ∈ A) :
-      (T.card : ℤ) ≤ K * ∑ s ∈ T, chi d generator p (v s) := by
+      (T.card : ℤ) ≤ K * ∑ s ∈ T, chi d generator (fun _ => 1) p (v s) := by
     obtain ⟨G,hG,hcard,ht⟩ := htest p hp
     have hu : ∑ _s ∈ G.powersetCard 3, (2:ℤ) ≤
-        ∑ s ∈ T, (chi d generator p (v s) + 1) := by
+        ∑ s ∈ T, (chi d generator (fun _ => 1) p (v s) + 1) := by
       refine le_trans (sum_le_sum (s := G.powersetCard 3) ?_)
         (sum_le_sum_of_subset_of_nonneg (powersetCard_mono hG) (fun s _ _ => ?_))
       · intro s hs
-        have h1 : chi d generator p (v s) = 1 := by
-          apply on_kernel d (ha p hp).1 (ha p hp).2.1
+        have h1 : chi d generator (fun _ => 1) p (v s) = 1 := by
+          have : Fact p.Prime := ⟨(ha p hp).1⟩
+          apply on_coset d (fun _ => 1) (ha p hp).1 (ha p hp).2.1 one_ne_zero
           unfold v
           rw [Nat.cast_prod,← Finset.prod_pow]
           exact prod_eq_one fun q hq => ht q ((mem_powersetCard.mp hs).1 hq)
         simp [h1]
-      · have := (abs_le.mp (chi_abs d generator p (v s))).1
+      · have := (abs_le.mp (chi_abs d generator (fun _ => 1) p (v s))).1
         omega
     rw [sum_add_distrib,sum_const,sum_const,card_powersetCard,nsmul_eq_mul,nsmul_eq_mul] at hu
     have hv : ((K:ℤ)+1)*T.card ≤ 2*K*(G.card.choose 3 : ℤ) := by
@@ -357,7 +393,7 @@ theorem minority {A B : Finset ℕ} {X : ℕ}
       exact ⟨a,fun _ => he⟩
     exact ⟨0,fun hp => (h hp).elim⟩
   choose a hs using choose_shift
-  apply translated d (fun p => generator p ^ a p) (fun p hp => ?_) hb _ rfl (by omega)
+  apply translated d (fun p => generator p ^ a p) (fun _ => 1) (fun p hp => ?_) hb _ rfl (by omega)
   · intro p hp
     obtain ⟨G,hG,hcard,hpow⟩ := ht p hp
     have sub : G.powersetCard 3 ⊆ T.filter (fun s => (v s : ZMod p)^(d p) = 1) := by
@@ -371,7 +407,7 @@ theorem minority {A B : Finset ℕ} {X : ℕ}
     have hneg := hs p hp
     have he : T.card = B.card.choose 3 := card_powersetCard _ _
     have htenth := tenth hm hcard
-    change (B.card.choose 3 : ℤ) ≤ _ * ∑ s ∈ T, chi d _ p (v s)
+    change (B.card.choose 3 : ℤ) ≤ _ * ∑ s ∈ T, chi d _ (fun _ => 1) p (v s)
     simp only [chi,score,Units.val_pow_eq_pow_val,sum_sub_distrib,← sum_filter,
       sum_const,nsmul_eq_mul,mul_one]
     norm_num

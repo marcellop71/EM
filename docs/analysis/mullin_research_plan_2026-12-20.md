@@ -77,3 +77,7 @@ The [two-way tests](mutual_windows_2026-12-21.md) give a convergent reciprocal s
 ## Discarded factors and prime squares
 
 The [factor and lift proof](repeat_factors_2026-12-21.md) shows that a typical repeat has a larger prime factor of multiplicity nonzero modulo $r$, or its entire candidate is an $r$-th power. In the power case two extended products must return modulo $r^2$ even when the shared interior does not. Under WM a permanent miss forces upper harmonic density at least $1/(r(r-2))$ at one fixed $b$ after restricting to $q_i\equiv1\bmod r$ with $q_i\not\equiv1\bmod r^2$ and retaining these tests.
+
+## Reusing larger factors
+
+The [cofactor list bound](cofactor_lists_2026-12-21.md) excludes any $2^k$ choices of $d$ per block in $P_i+1=q_i^a d x^r$ with $r\nmid a$, up to a convergent reciprocal sum for $q_i\equiv1\bmod r$. The same fixed $b$ works for every such sequence of lists in the conditional lower bound. If $r$ does not divide the selected multiplicity, at least one larger factor of multiplicity nonzero modulo $r$ must typically escape any prescribed $T_k$ with $r^{|T_k|}\le2^k$. The unresolved cases are high selected multiplicity and larger factors that keep changing.

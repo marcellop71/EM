@@ -287,6 +287,7 @@ import EM.Population.GapEndpoints
 import EM.Population.GapRepeats
 import EM.Population.MutualWindows
 import EM.Population.RepeatFactors
+import EM.Population.CofactorLists
 import EM.Population.EuclidSquareClasses
 import EM.Population.EuclidPatterns
 import EM.Population.GeometricScreen
