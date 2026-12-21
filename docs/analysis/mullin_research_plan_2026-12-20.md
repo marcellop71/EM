@@ -69,3 +69,7 @@ The [gap estimate](gap_dispersion_2026-12-21.md) applies to every interval in wh
 ## Final products across cutoffs
 
 The [endpoint proof and repeat alternative](gap_endpoints_2026-12-21.md) now count complete maximal gaps over all cutoffs. Splitting at one choice gives a bound on distinct final residues at a typical future selected prime. At a fixed permanent miss under Weak Mullin, either the normalized endpoint weight exceeds 1 or at least half the progression mass up to arbitrary error lies on splits with four equal states. The unresolved cases include short gaps and empty children. We still have no upper bound that rules out a permanent miss.
+
+## Individual gap shapes
+
+The [two-way tests](mutual_windows_2026-12-21.md) give a convergent reciprocal sum for splits whose two children each have at least $(k+1)^2$ slots. Even a repeat at a local maximum must typically have many earlier and later repeats of the same shape that are non-powers at one another. In particular its cofactor is a non-power at many earlier repeat primes. The next question is which larger prime factors can account for those failures.

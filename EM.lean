@@ -285,6 +285,7 @@ import EM.Population.WindowEscape
 import EM.Population.GapDispersion
 import EM.Population.GapEndpoints
 import EM.Population.GapRepeats
+import EM.Population.MutualWindows
 import EM.Population.EuclidSquareClasses
 import EM.Population.EuclidPatterns
 import EM.Population.GeometricScreen

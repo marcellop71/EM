@@ -127,7 +127,7 @@ def group (k i : ℕ) := (slots k i).card / width k
 def near (i h : ℕ) : Prop :=
   (slots (block i) i).card < (slots (block i) h).card + width (block i)
 
-private theorem slots_mono {i j : ℕ} (h : i ≤ j) (k : ℕ) : slots k i ⊆ slots k j :=
+theorem slots_mono {i j : ℕ} (h : i ≤ j) (k : ℕ) : slots k i ⊆ slots k j :=
   filter_subset_filter _ (range_mono h)
 
 theorem near_of_group {i j h : ℕ}
@@ -150,74 +150,92 @@ private theorem slots_bound (k i : ℕ) : (slots k i).card ≤ 16^(k+1) := by
 def localTest (P : ℕ → Prop) (i : ℕ) : Prop :=
   escapes (fun j => P j ∧ group (block i) j = group (block i) i) i
 
-private theorem local_count (P : ℕ → Prop) (k : ℕ) (S : Finset ℕ)
-    (hs : ∀ i ∈ S, P i ∧ ¬localTest P i ∧ block i = k) :
-    S.card ≤ (16^(k+1) / width k + 1) * (64 * 8^k) := by
+section
+variable (P : ℕ → Prop) (K : ℕ)
+  (hc : ∀ k g : ℕ, ∀ S : Finset ℕ,
+    (∀ i ∈ S, P i ∧ block i = k ∧ group k i = g) → S.card ≤ K * 8^k)
+include hc
+
+private theorem local_count (k : ℕ) (S : Finset ℕ)
+    (hs : ∀ i ∈ S, P i ∧ block i = k) :
+    S.card ≤ (16^(k+1) / width k + 1) * (K * 8^k) := by
   let B := range (16^(k+1) / width k + 1)
   have ht : Set.MapsTo (group k) (↑S) (↑B) := fun i _ =>
     mem_range.mpr (Nat.lt_succ_of_le (Nat.div_le_div_right (slots_bound k i)))
   rw [card_eq_sum_card_fiberwise ht]
-  refine le_trans (sum_le_sum (g := fun _ => 64 * 8^k) ?_) (by simp [B])
+  refine le_trans (sum_le_sum (g := fun _ => K * 8^k) ?_) (by simp [B])
   intro g _
-  apply count (fun j => P j ∧ group k j = g)
+  apply hc k g
   intro i hi
   obtain ⟨hi,hg⟩ := mem_filter.mp hi
-  obtain ⟨hp,hn,hk⟩ := hs i hi
-  unfold localTest at hn
-  rw [hk,hg] at hn
-  exact ⟨⟨hp,hg⟩,hn,hk⟩
+  exact ⟨(hs i hi).1,(hs i hi).2,hg⟩
 
-private def cost (k : ℕ) : ℝ := 1024 * (1 / ((k+1 : ℕ):ℝ)^2) + 64 * (1/2:ℝ)^k
+private def cost (K k : ℕ) : ℝ := (K:ℝ)*16 * (1 / ((k+1 : ℕ):ℝ)^2) + K * (1/2:ℝ)^k
 
-private theorem local_weight (P : ℕ → Prop) (k : ℕ) (S : Finset ℕ)
-    (hs : ∀ i ∈ S, P i ∧ ¬localTest P i ∧ block i = k) :
-    ∑ i ∈ S, (1:ℝ)/seq (i+1) ≤ cost k := by
+private theorem local_weight (k : ℕ) (S : Finset ℕ)
+    (hs : ∀ i ∈ S, P i ∧ block i = k) :
+    ∑ i ∈ S, (1:ℝ)/seq (i+1) ≤ cost K k := by
   let n := 16^(k+1) / width k
   have hn : (n:ℝ) * (8^k * ((k+1 : ℕ):ℝ)^2) ≤ 16^k * 16 := by
     exact_mod_cast (show n * (8^k * (k+1)^2) ≤ 16^k*16 by
       rw [← pow_succ]
       exact Nat.div_mul_le_self _ _)
-  have hc : (S.card:ℝ) ≤ ((n:ℝ)+1)*(64*8^k) := by exact_mod_cast local_count P k S hs
+  have hc : (S.card:ℝ) ≤ ((n:ℝ)+1)*((K:ℝ)*8^k) := by exact_mod_cast local_count P K hc k S hs
   calc
     _ ≤ ∑ _i ∈ S, (1:ℝ)/16^k := by
       apply sum_le_sum
       intro i hi
       have hl := Nat.pow_log_le_self 16 (seq_nat_prime (i+1)).ne_zero
-      rw [← (hs i hi).2.2]
+      rw [← (hs i hi).2]
       gcongr
       exact_mod_cast hl
     _ = S.card * ((1:ℝ)/16^k) := by simp
-    _ ≤ ((n:ℝ)+1)*(64*8^k)*(1/16^k) := by gcongr
-    _ ≤ cost k := by
+    _ ≤ ((n:ℝ)+1)*((K:ℝ)*8^k)*(1/16^k) := by gcongr
+    _ ≤ cost K k := by
       unfold cost
       rw [show (1/2:ℝ) = 8/16 by norm_num,div_pow]
       field_simp
-      linarith
+      linarith [mul_le_mul_of_nonneg_left hn (Nat.cast_nonneg (α := ℝ) K)]
 
-/-- Even within the last 8^k (k+1)^2 slots, failures have a convergent
-reciprocal sum. There is no bound on intervening larger multipliers. -/
-theorem local_exceptions (P : ℕ → Prop) :
-    Summable (fun i => if P i ∧ ¬localTest P i then (1:ℝ)/seq (i+1) else 0) := by
-  have hh : Summable cost :=
+/-- A bound of K times 8^k per common block and slot group
+suffices for a convergent reciprocal sum. -/
+theorem summable_of_groups [DecidablePred P] :
+    Summable (fun i => if P i then (1:ℝ)/seq (i+1) else 0) := by
+  have hh : Summable (cost K) :=
     (((summable_nat_add_iff (f := fun n => 1/(n:ℝ)^2) 1).mpr
-      (Real.summable_one_div_nat_pow.mpr (by decide))).mul_left 1024).add
-      ((summable_geometric_of_lt_one (by norm_num : (0:ℝ) ≤ 1/2) (by norm_num)).mul_left 64)
-  apply summable_of_sum_le (c := ∑' k, cost k)
+      (Real.summable_one_div_nat_pow.mpr (by decide))).mul_left ((K:ℝ)*16)).add
+      ((summable_geometric_of_lt_one (by norm_num : (0:ℝ) ≤ 1/2) (by norm_num)).mul_left (K:ℝ))
+  apply summable_of_sum_le (c := ∑' k, cost K k)
   · intro i
     simp only [Pi.zero_apply]
     split <;> positivity
   intro S
   rw [← sum_filter]
-  let T := S.filter fun i => P i ∧ ¬localTest P i
+  let T := S.filter fun i => P i
   have hm (i : ℕ) (hi : i ∈ T) : block i ∈ T.image block := mem_image_of_mem _ hi
   rw [← sum_fiberwise_of_maps_to hm]
   refine (sum_le_sum ?_).trans (hh.sum_le_tsum (T.image block) (fun _ _ => by
     unfold cost; positivity))
   intro k _
-  apply local_weight P
+  apply local_weight P K hc
   intro i hi
   obtain ⟨hi,hk⟩ := mem_filter.mp hi
-  exact ⟨(mem_filter.mp hi).2.1,(mem_filter.mp hi).2.2,hk⟩
+  exact ⟨(mem_filter.mp hi).2,hk⟩
+
+end
+
+/-- Even within the last 8^k (k+1)^2 slots, failures have a convergent
+reciprocal sum. There is no bound on intervening larger multipliers. -/
+theorem local_exceptions (P : ℕ → Prop) :
+    Summable (fun i => if P i ∧ ¬localTest P i then (1:ℝ)/seq (i+1) else 0) := by
+  apply summable_of_groups _ 64
+  intro k g S hs
+  apply count (fun j => P j ∧ group k j = g)
+  intro i hi
+  obtain ⟨⟨hp,hn⟩,hk,hg⟩ := hs i hi
+  unfold localTest at hn
+  rw [hk,hg] at hn
+  exact ⟨⟨hp,hg⟩,hn,hk⟩
 
 /-- Product of the actual multipliers on [j,i). -/
 def segment (j i : ℕ) := window j (i-j)
@@ -287,7 +305,7 @@ theorem opportunities {i h : ℕ} (hh : h ≤ i) (hn : near i h) :
   unfold near at hn
   omega
 
-private theorem fixed {b r j i : ℕ} (hj : j ≤ i)
+theorem fixed {b r j i : ℕ} (hj : j ≤ i)
     (hj' : (b*prod j+1).minFac = r) (hi : (b*prod i+1).minFac = r) :
     segment j i ≡ 1 [MOD r] := by
   have at_factor (n : ℕ) (h : (b*prod n+1).minFac = r) : (↑(b*prod n) : ZMod r) = -1 := by
