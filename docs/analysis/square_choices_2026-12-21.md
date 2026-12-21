@@ -18,13 +18,13 @@ Outside an exceptional family, each $i\in F$ admits a set $T\subseteq [N,i)$ of 
 * **Every** unit modulo $p^2$ is the product of $q_j$ over a subset of $T$. A choice may be used at most once. The set $T$ works simultaneously for every unit.
 * More generally one can forbid any set of at most $8^k/4$ indices before choosing $T$. Protecting $[0,N)$ uses part of that allowance. The exceptional set can be chosen independently of the forbidden set for $k\ge40$.
 
-See [realize](../../EM/Population/SquareChoices.lean#L257), [thin](../../EM/Population/SquareChoices.lean#L293) and [basis](../../EM/Population/SquareChoices.lean#L308). The constants are chosen for the proof and are large. The cost $B_k$ is $O(\sqrt p\log p)$ and its ratio to $8^k$ tends to zero.
+See [realize](../../EM/Population/SquareChoices.lean#L261), [thin](../../EM/Population/SquareChoices.lean#L297) and [basis](../../EM/Population/SquareChoices.lean#L312). The constants are chosen for the proof and are large. The cost $B_k$ is $O(\sqrt p\log p)$ and its ratio to $8^k$ tends to zero.
 
 For $U\subseteq[N,i)$ let $R_N(U)=P_N\prod_{j\in U} q_j$. Retain **any** subset of $[N,i)\setminus T$. Its product times $P_N$ is a unit modulo $p^2$ because $p$ has yet to be selected. A subset of $T$ can therefore bring the result to any prescribed unit. In particular we may require
 $$
 R_N(U)+1\equiv p a\pmod {p^2}
 $$
-for any $a$. Taking every choice outside $T$ gives [deletion by at most $B_k$ indices](../../EM/Population/SquareChoices.lean#L377). Taking $F$ to be the square hits and $a=1$ gives [resistant_sum](../../EM/Population/SquareChoices.lean#L397). At least one deletion is necessary in this case. A smaller prime may now divide the modified candidate.
+for any $a$. Taking every choice outside $T$ gives [deletion by at most $B_k$ indices](../../EM/Population/SquareChoices.lean#L381). Taking $F$ to be the square hits and $a=1$ gives [resistant_sum](../../EM/Population/SquareChoices.lean#L411). At least one deletion is necessary in this case. A smaller prime may now divide the modified candidate.
 
 ## Why ordinary generation can be strengthened
 
@@ -76,7 +76,7 @@ Every prime below $r$ divides the protected $P_N$, so none can outrank $r$. At t
 
 The modified product preserves the original selected prime's divisibility through the second digit, yet the least factor changes. Only the last least-factor computation has been checked for the modified product. Deleting a choice from a deterministic greedy sequence need not preserve any subsequent choice. The argument gives no upper bound for the reciprocal sum of all square hits.
 
-The next distinction to study is how many **retained** steps after a deletion can still satisfy the true greedy rule. At a retained step with original multiplier $q_j$, if $D_j$ is the product deleted before $j$, the original divisibility survives exactly when $D_j\equiv1\bmod q_j$. Minimality then imposes additional tests at the smaller primes. These are simultaneous constraints at the times of the retained choices.
+The [follow-up proof](retained_hits_2026-12-21.md) bounds how many **retained** steps after a deletion can still satisfy the true greedy rule. At a retained step with original multiplier $q_j$, if $D_j$ is the product deleted before $j$, the original divisibility survives exactly when $D_j\equiv1\bmod q_j$. Minimality then imposes additional tests at the smaller primes. These are simultaneous constraints at the times of the retained choices.
 
 ## Verification
 

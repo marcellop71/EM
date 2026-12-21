@@ -141,17 +141,21 @@ private def bits (k : ℕ) := 8*(k+1)
 /-- Maximum number of distinct factors used to realize any one target. -/
 def budget (k : ℕ) := 2*(bits k * (10*scale k))
 
-theorem small (hk : 40 ≤ k) : 4*budget k ≤ 8^k := by
-  have he : 671088640*(k+1) ≤ 2^k := by
+theorem budget_bound (hk : 40 ≤ k) : 128*budget k ≤ 8^k := by
+  have he : 21474836480*(k+1) ≤ 2^k := by
     induction k, hk using Nat.le_induction with
     | base => decide
     | succ k _ ih =>
       rw [pow_succ]
       omega
   calc
-    _ = 671088640*(k+1)*4^k := by unfold budget bits scale; ring
+    _ = 21474836480*(k+1)*4^k := by unfold budget bits scale; ring
     _ ≤ 2^k * 4^k := Nat.mul_le_mul_right _ he
     _ = _ := by rw [← mul_pow]; norm_num
+
+theorem small (hk : 40 ≤ k) : 4*budget k ≤ 8^k := by
+  have := budget_bound hk
+  omega
 
 private theorem plenty [Fact p.Prime] (f : ℕ → (ZMod (p^2))ˣ)
     (hk : 40 ≤ k) (hp : p < 16^(k+1)) (hsize : 8^k < 2*S.card)
@@ -392,6 +396,16 @@ def canSimplify (N i : ℕ) : Prop :=
   ∃ D ⊆ earlier squared i, D ⊆ Ico N i ∧ D.Nonempty ∧ D.card ≤ budget (block i) ∧
     q i ∣ partialProd N (Ico N i \ D) + 1 ∧ ¬q i ^ 2 ∣ partialProd N (Ico N i \ D) + 1
 
+theorem simple_of_digit {x : ℕ} (he : x ≡ q i * 1 [MOD q i ^ 2]) :
+    q i ∣ x ∧ ¬q i ^ 2 ∣ x := by
+  rw [mul_one] at he
+  refine ⟨Nat.modEq_zero_iff_dvd.mp ((he.of_dvd (dvd_pow_self _ (by decide : 2 ≠ 0))).trans
+    (Nat.modEq_zero_iff_dvd.mpr (dvd_refl _))),fun hs => ?_⟩
+  have hp : (q i).Prime := seq_nat_prime _
+  have hh := Nat.modEq_zero_iff_dvd.mp (he.symm.trans (Nat.modEq_zero_iff_dvd.mpr hs))
+  rw [sq] at hh
+  exact hp.not_dvd_one ((Nat.mul_dvd_mul_iff_left hp.pos).mp (by rwa [mul_one]))
+
 /-- Only a family of finite reciprocal sum resists every such deletion.
 The hit at q i survives, but its multiplicity becomes one. -/
 theorem resistant_sum (N : ℕ) :
@@ -401,15 +415,7 @@ theorem resistant_sum (N : ℕ) :
   · have hn : ¬good squared N i := by
       intro hg
       obtain ⟨D,hd,hu,hc,he⟩ := delete hg 1
-      rw [mul_one] at he
-      have hh : q i ∣ partialProd N (Ico N i \ D) + 1 := Nat.modEq_zero_iff_dvd.mp
-        ((he.of_dvd (dvd_pow_self _ (by decide : 2 ≠ 0))).trans (Nat.modEq_zero_iff_dvd.mpr (dvd_refl _)))
-      have hv : ¬q i ^ 2 ∣ partialProd N (Ico N i \ D) + 1 := by
-        intro hs
-        have hp : (q i).Prime := seq_nat_prime _
-        have hh := Nat.modEq_zero_iff_dvd.mp (he.symm.trans (Nat.modEq_zero_iff_dvd.mpr hs))
-        rw [sq] at hh
-        exact hp.not_dvd_one ((Nat.mul_dvd_mul_iff_left hp.pos).mp (by rwa [mul_one]))
+      obtain ⟨hh,hv⟩ := simple_of_digit he
       refine h.2 ⟨D,hd,hu,?_,hc,hh,hv⟩
       by_contra hn
       rw [not_nonempty_iff_eq_empty.mp hn,sdiff_empty,whole hg.1] at hv

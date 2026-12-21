@@ -85,3 +85,7 @@ The [cofactor list bound](cofactor_lists_2026-12-21.md) excludes any $2^k$ choic
 ## Square hits and the effect of deleting earlier choices
 
 The [distinct-product proof](square_choices_2026-12-21.md) gives a single set of $O(\sqrt p\log p)$ earlier choices whose subsets realize every unit modulo $p^2$, even inside a fixed family, up to finite reciprocal loss. Almost every square hit can be made simple by deleting earlier square-hit selections. Under WM, a permanent miss forces many stages at which deleting few factors after an arbitrarily long fixed prefix would make the least missed prime the next choice while preserving the original residue modulo $p^2$. The greedy validity of the intervening steps is the missing condition.
+
+## The cost of preserving the endpoint
+
+The [retained-step proof](retained_hits_2026-12-21.md) shows that the square simplification can preserve the last hit while destroying over seven eighths of the divisibilities on a common set of intervening tests. At a permanent miss under WM one fixed earlier choice and a few earlier repeats suffice to preserve the endpoint modulo $p^2$ and force the missed prime to be least at every test in this set. Further deletions of choices congruent to one cannot restore the original least factors there. A promising use of the product bound on the actual sequence is to count pairs of hits of one prime with a small intervening product.

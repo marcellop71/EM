@@ -58,7 +58,7 @@ theorem rectangle (hr : 1 < r) (A B : Finset ℕ) (z : ∀ i, ZMod (q i))
   exact mul_right_cancel₀ (right_ne_zero_of_mul_eq_one (he t ht)) ((he j hj).trans (he t ht).symm)
 
 /-- Split a finite set at a prescribed chronological position. -/
-private theorem divide (S : Finset ℕ) (hs : m ≤ S.card) :
+theorem divide (S : Finset ℕ) (hs : m ≤ S.card) :
     ∃ A ⊆ S, ∃ B ⊆ S, A.card = m ∧ B.card = S.card - m ∧ ∀ i ∈ A, ∀ j ∈ B, i < j := by
   let e := S.orderEmbOfFin rfl
   let u : Fin m → Fin S.card := fun i => ⟨i.val,by omega⟩

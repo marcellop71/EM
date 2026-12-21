@@ -291,6 +291,7 @@ import EM.Population.CofactorLists
 import EM.Population.DistinctProducts
 import EM.Population.SquareChoices
 import EM.Population.AlternativeHead
+import EM.Population.RetainedHits
 import EM.Population.EuclidSquareClasses
 import EM.Population.EuclidPatterns
 import EM.Population.GeometricScreen
