@@ -93,3 +93,7 @@ The [retained-step proof](retained_hits_2026-12-21.md) shows that the square sim
 ## Pairs on the actual orbit
 
 The [short-return estimate](short_returns_2026-12-21.md) bounds all pairs of hits of $p$ with intervening product at most $2^a$ by $4(k+1)^2a^2$, where $k=\lfloor\log_{16}p\rfloor$. One set of primes of finite reciprocal sum suffices for all $a$. For $k\ge64$, fewer than $8^k$ starting hits can return with product of choices above $p$ at most $p^{32\cdot2^k}$. This includes hits at primes never selected. The estimate does not control first hits or the distribution at a fixed missed modulus.
+
+## First appearances
+
+The [first-appearance criterion](first_sight_2026-12-21.md) admits every prime divisor of an actual candidate, counted once. For each sufficiently heavy finite prime list of reciprocal weight \(W\), it suffices to find upper harmonic mass at least \(e^{-W/8}\) at primes with at most \(W/4\) failures at their first appearance. This is equivalent to WM. The uniform upper bound for a list of misses uses only fixed progressions. A lower bound for the actual candidate divisors is open.
