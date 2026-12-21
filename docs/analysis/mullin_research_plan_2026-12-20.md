@@ -57,3 +57,7 @@ Thus \(W(j,i)=1\bmod p\) exactly at earlier hits of \(p\). Greediness excludes e
 4. For A, try to produce a finite prefix with the lower bound for each successful \(X\). For B, an upper bound from prefixes has to work for **all** prefix lengths at that \(X\). This asymmetry makes delayed selections the first place to look for an obstruction.
 
 A useful intermediate result would bound a specified part of the reciprocal sum by exploiting a restriction on earlier legal selections. A new reformulation of the two open estimates alone would leave the central difficulty in place.
+
+## First result from this plan
+
+The [localized window proof](window_escape_2026-12-20.md) now gives a quantitative restriction on earlier choices. For fixed \(b,r\), outside a set of repeats with finite reciprocal sum, a selected prime \(p\) has more than \(p^{3/4}/16\) distinct earlier starts with \(W=1\bmod r\) and \(W\) outside the \(r\)-th powers modulo \(p\). Between any such start and the selection there are fewer than \(8^k(k+1)^2\) choices smaller than \(p\), where \(k=\lfloor\log_{16} p\rfloor\). Larger choices can be arbitrarily numerous. The argument removes one class of exceptional histories while leaving the total possible mass of repeats open.

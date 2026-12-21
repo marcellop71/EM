@@ -125,7 +125,7 @@ private theorem cover {A B : ℕ → Prop} {C : ℕ → ℕ → Prop} {F : Finse
   rw [ite_eq_right ha]
   exact add_nonneg (nn B) hn
 
-private theorem zero_of_summable {P : ℕ → Prop}
+theorem zero_of_summable {P : ℕ → Prop}
     (h : Summable (fun p => if P p then (1:ℝ)/p else 0)) :
     Tendsto (mass P) atTop (𝓝 0) := by
   have hu := tendsto_const_nhds (x := ∑' p, if P p then (1:ℝ)/p else 0) (f := atTop (α := ℝ))
@@ -666,8 +666,11 @@ subsequence of cutoffs for the finitely many b at each prime r. -/
 def RepeatBound : Prop := ∀ r : ℕ, r.Prime → 3 ≤ r →
   ∃ᶠ x in atTop, ∀ b ∈ Ico 2 r, mass (repeated b r) x ≤ 1 / ((r:ℝ)-1)^2
 
-theorem mullin_of_repeats (hw : WeakMullin) (h : RepeatBound) : MullinConjecture := by
-  by_contra hn
+/-- At the eventual least miss, the total mass in the short list of
+repeat classes eventually exceeds every constant below the progression limit. -/
+theorem repeat_lower (hw : WeakMullin) (hn : ¬MullinConjecture) :
+    ∃ r : ℕ, r ∈ MissingPrimes ∧ 3 ≤ r ∧ (∀ᶠ i in atTop, HeadDynamics.head i = r) ∧
+      ∀ c : ℝ, c < 1 / ((r:ℝ)-1) → ∀ᶠ x in atTop, c < ∑ b ∈ Ico 2 r, mass (repeated b r) x := by
   rw [HeadDynamics.mullin_iff_head_captured_io] at hn
   push Not at hn
   obtain ⟨N,hN⟩ := hn
@@ -690,17 +693,24 @@ theorem mullin_of_repeats (hw : WeakMullin) (h : RepeatBound) : MullinConjecture
       exact Or.inr ⟨b,hb,i,rfl,hb'⟩)
   have ht := (missed_limit hw hm).sub (early_zero N)
   rw [sub_zero,Nat.totient_prime hr,Nat.cast_sub hr.pos,Nat.cast_one] at ht
+  refine ⟨r,hm,h3,eventually_atTop.2 ⟨N,he⟩,fun c hlt => ?_⟩
+  filter_upwards [hc,ht.eventually_const_lt hlt] with x hx hx'
+  exact hx'.trans_le (sub_le_iff_le_add'.mpr hx)
+
+theorem mullin_of_repeats (hw : WeakMullin) (h : RepeatBound) : MullinConjecture := by
+  by_contra hn
+  obtain ⟨r,hm,h3,_,hl⟩ := repeat_lower hw hn
+  have hr := hm.1
   have hv : ((Ico 2 r).card:ℝ) * (1 / ((r:ℝ)-1)^2) < 1 / ((r:ℝ)-1) := by
     rw [Nat.card_Ico,Nat.cast_sub hr.two_le,Nat.cast_ofNat]
     have hh : 1 < (r:ℝ) := by exact_mod_cast hr.one_lt
     have hpos : (0:ℝ) < r-1 := by linarith
     field_simp
     linarith
-  obtain ⟨x,hx,hx',hx''⟩ := ((h r hr h3).and_eventually
-    (hc.and (ht.eventually_const_lt hv))).exists
+  obtain ⟨x,hx,hx'⟩ := ((h r hr h3).and_eventually (hl _ hv)).exists
   have hu := sum_le_sum hx
   rw [sum_const,nsmul_eq_mul] at hu
-  exact hx''.not_ge ((sub_le_iff_le_add'.mpr hx').trans hu)
+  exact hx'.not_ge hu
 
 theorem repeats_of_mullin (h : MullinConjecture) : RepeatBound := by
   intro r hr _

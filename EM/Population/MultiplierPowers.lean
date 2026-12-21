@@ -166,12 +166,16 @@ private theorem moment {A : Finset ℕ} {X : ℕ}
       exact (sum_le_sum (pair p hp)).trans (by simp [sum_add_distrib, hp])
     _ = _ := by simp
 
-private theorem triples {A B : Finset ℕ} {X : ℕ}
+/-- At each modulus p a different subset of B can meet the power test.
+If at least (1 + 1/K)/2 of the triples are entirely in it, their aggregate
+score is still large. We use 2xy ≤ x² + y² to pass to the second moment. -/
+private theorem triples {A B : Finset ℕ} {X K : ℕ}
     (ha : ∀ p ∈ A, p.Prime ∧ (0 < d p ∧ d p < p-1) ∧ p < X)
     (hb : ∀ q ∈ B, q.Prime ∧ q < X)
-    (htest : ∀ p ∈ A, ∀ q ∈ B, (q : ZMod p)^(d p) = 1) :
+    (htest : ∀ p ∈ A, ∃ G ⊆ B, (K+1)*B.card.choose 3 ≤ 2*K*G.card.choose 3 ∧
+      ∀ q ∈ G, (q : ZMod p)^(d p) = 1) :
     (B.card.choose 3 : ℤ) * (A.card : ℤ)^2 ≤
-      ∑ i ∈ range (X^3), (∑ p ∈ A, chi d p i)^2 := by
+      (K:ℤ)^2 * ∑ i ∈ range (X^3), (∑ p ∈ A, chi d p i)^2 := by
   let v (s : Finset ℕ) := ∏ q ∈ s, q
   have inj : Set.InjOn v ↑(B.powersetCard 3) := by
     intro s hs t ht he
@@ -193,33 +197,59 @@ private theorem triples {A B : Finset ℕ} {X : ℕ}
       _ ≤ (X-1)^s.card := prod_le_pow_card _ _ _ (fun q hq => by
         have := (hb q (hsub hq)).2; omega)
       _ < X^3 := by rw [hcard]; exact Nat.pow_lt_pow_left (by omega) (by decide)
-  have he (p : ℕ) (hp : p ∈ A) (s : Finset ℕ) (hs : s ⊆ B) : chi d p (v s) = 1 := by
-    apply on_kernel d (ha p hp).1 (ha p hp).2.1
-    unfold v
-    rw [Nat.cast_prod,← Finset.prod_pow]
-    exact prod_eq_one fun q hq => htest p hp q (hs hq)
-  calc
-    _ = ∑ _i ∈ (B.powersetCard 3).image v, (A.card : ℤ)^2 := by
-      rw [sum_const, card_image_of_injOn inj, card_powersetCard, nsmul_eq_mul]
-    _ = ∑ i ∈ (B.powersetCard 3).image v, (∑ p ∈ A, chi d p i)^2 := by
-      apply sum_congr rfl
-      intro i hi
-      obtain ⟨s, hs, rfl⟩ := mem_image.mp hi
-      rw [sum_congr rfl (fun p hp => he p hp s (mem_powersetCard.mp hs).1)]
-      simp
-    _ ≤ _ := sum_le_sum_of_subset_of_nonneg sub (fun _ _ _ => sq_nonneg _)
+  let T := B.powersetCard 3
+  let f (s : Finset ℕ) := ∑ p ∈ A, chi d p (v s)
+  have lower (p : ℕ) (hp : p ∈ A) :
+      (T.card : ℤ) ≤ K * ∑ s ∈ T, chi d p (v s) := by
+    obtain ⟨G,hG,hcard,ht⟩ := htest p hp
+    have hu : ∑ _s ∈ G.powersetCard 3, (2:ℤ) ≤
+        ∑ s ∈ T, (chi d p (v s) + 1) := by
+      refine le_trans (sum_le_sum (s := G.powersetCard 3) ?_)
+        (sum_le_sum_of_subset_of_nonneg (powersetCard_mono hG) (fun s _ _ => ?_))
+      · intro s hs
+        have h1 : chi d p (v s) = 1 := by
+          apply on_kernel d (ha p hp).1 (ha p hp).2.1
+          unfold v
+          rw [Nat.cast_prod,← Finset.prod_pow]
+          exact prod_eq_one fun q hq => ht q ((mem_powersetCard.mp hs).1 hq)
+        simp [h1]
+      · have := (abs_le.mp (chi_abs d p (v s))).1
+        omega
+    rw [sum_add_distrib,sum_const,sum_const,card_powersetCard,nsmul_eq_mul,nsmul_eq_mul] at hu
+    have hv : ((K:ℤ)+1)*T.card ≤ 2*K*(G.card.choose 3 : ℤ) := by
+      simp only [T,card_powersetCard]
+      exact_mod_cast hcard
+    linarith [mul_le_mul_of_nonneg_left hu (Int.natCast_nonneg K)]
+  have hs : (A.card:ℤ)*T.card ≤ K * ∑ s ∈ T, f s := by
+    have hh := sum_le_sum lower
+    rw [sum_const,nsmul_eq_mul,← mul_sum,sum_comm] at hh
+    exact hh
+  have hh : ∑ s ∈ T, (2*(A.card:ℤ)*K * f s) ≤
+      ∑ s ∈ T, ((A.card:ℤ)^2 + (K:ℤ)^2 * (f s)^2) := by
+    exact sum_le_sum fun s _ => by nlinarith [sq_nonneg ((A.card:ℤ) - K * f s)]
+  rw [← mul_sum,sum_add_distrib,sum_const,nsmul_eq_mul,← mul_sum] at hh
+  have hm : (T.card:ℤ)*(A.card:ℤ)^2 ≤ (K:ℤ)^2 * ∑ s ∈ T, (f s)^2 := by
+    linarith [mul_le_mul_of_nonneg_left hs (Int.natCast_nonneg A.card)]
+  rw [show B.card.choose 3 = T.card from (card_powersetCard 3 B).symm]
+  refine hm.trans (mul_le_mul_of_nonneg_left ?_ (sq_nonneg _))
+  have hl := sum_le_sum_of_subset_of_nonneg (f := fun i => (∑ p ∈ A, chi d p i)^2)
+    sub (fun _ _ _ => sq_nonneg _)
+  rw [sum_image inj] at hl
+  exact hl
 
 /-- Two equally large groups of primes below X with the prescribed power
 relations have size O(X^(3/4)). -/
-private theorem rectangle {A B : Finset ℕ} {X m : ℕ}
+private theorem rectangle {A B : Finset ℕ} {X m K : ℕ}
     (ha : ∀ p ∈ A, p.Prime ∧ (0 < d p ∧ d p < p-1) ∧ p < X)
     (hb : ∀ q ∈ B, q.Prime ∧ q < X)
-    (htest : ∀ p ∈ A, ∀ q ∈ B, (q : ZMod p)^(d p) = 1)
+    (htest : ∀ p ∈ A, ∃ G ⊆ B, (K+1)*B.card.choose 3 ≤ 2*K*G.card.choose 3 ∧
+      ∀ q ∈ G, (q : ZMod p)^(d p) = 1)
     (hma : A.card = m) (hmb : B.card = m) (hm : 4 ≤ m) :
-    m ^ 4 ≤ 48 * X ^ 3 := by
-  have hu := (triples d ha hb htest).trans (moment d ha)
+    m ^ 4 ≤ 48 * K^2 * X ^ 3 := by
+  have hu := (triples d ha hb htest).trans
+    (mul_le_mul_of_nonneg_left (moment d ha) (sq_nonneg _))
   rw [hma, hmb] at hu
-  have hu' : m.choose 3 * m^2 ≤ m * (X^3 + m * X^2) := by exact_mod_cast hu
+  have hu' : m.choose 3 * m^2 ≤ K^2 * (m * (X^3 + m * X^2)) := by exact_mod_cast hu
   have hmx : m ≤ X := by
     simpa [hma] using card_le_card (show A ⊆ range X from
       fun p hp => mem_range.mpr (ha p hp).2.2)
@@ -234,21 +264,22 @@ private theorem rectangle {A B : Finset ℕ} {X m : ℕ}
   calc
     _ = m^3 * m^2 := by ring
     _ ≤ 24 * m.choose 3 * m^2 := Nat.mul_le_mul_right _ hchoose
-    _ ≤ 24 * (m * (X^3 + X * X^2)) := by
+    _ ≤ 24 * (K^2 * (m * (X^3 + X * X^2))) := by
       rw [mul_assoc]
       exact Nat.mul_le_mul_left _ (hu'.trans (by gcongr))
     _ = _ := by ring
 
 end
 
-section
-variable {P : ℕ → Prop} {side : Side}
-
-/-- Count by multiplier size, with no restriction on when these primes occur. -/
-theorem count (hP : ∀ i, P i → Restricted side P i) (S : Finset ℕ) {X m : ℕ} (hm : 4 ≤ m)
-    (hs : ∀ i ∈ S, P i ∧ seq (i+1) < X) (hsize : 2*m ≤ S.card) :
-    m^4 ≤ 48 * X^3 := by
-  obtain ⟨d,hd⟩ := assign hP
+/-- Quantitative version of the chronological count. The power test can
+have an exceptional set depending on the modulus. -/
+theorem dense_count (side : Side) (d : ℕ → ℕ) (S : Finset ℕ) {X m K : ℕ} (hm : 4 ≤ m)
+    (hs : ∀ i ∈ S, (0 < d (seq (i+1)) ∧ d (seq (i+1)) < seq (i+1)-1) ∧ seq (i+1) < X)
+    (hsize : 2*m ≤ S.card)
+    (ht : ∀ i ∈ S, ∀ T : Finset ℕ, T ⊆ S → T.card = m → (∀ j ∈ T, side.rel i j) →
+      ∃ U ⊆ T, (K+1)*m.choose 3 ≤ 2*K*U.card.choose 3 ∧
+        ∀ j ∈ U, (seq (j+1) : ZMod (seq (i+1)))^(d (seq (i+1))) = 1) :
+    m^4 ≤ 48 * K^2 * X^3 := by
   obtain ⟨e,heInj,hin⟩ : ∃ e : Fin S.card → ℕ, Function.Injective e ∧
       (∀ i, e i ∈ S) ∧ ∀ i j, i < j → side.rel (e i) (e j) := by
     let a := S.orderEmbOfFin rfl
@@ -264,30 +295,59 @@ theorem count (hP : ∀ i, P i → Restricted side P i) (S : Finset ℕ) {X m : 
   have hinj : Function.Injective f := fun i j he =>
     heInj (Nat.succ.inj (seq_injective _ _ he))
   let A := univ.image (fun i => f (u i))
-  let B := univ.image (fun i => f (v i))
+  let T := univ.image fun i => e (v i)
+  let g (j : ℕ) := seq (j+1)
+  have hg : Function.Injective g := fun _ _ he => Nat.succ.inj (seq_injective _ _ he)
+  let B := T.image g
   have ha : A.card = m := by
     have hu : Function.Injective u := fun _ _ he => Fin.ext (congrArg (Fin.val (n := S.card)) he)
     rw [show A = univ.image (f ∘ u) from rfl, card_image_of_injective _ (hinj.comp hu)]
     simp
-  have hb : B.card = m := by
+  have hT : T.card = m := by
     have hv : Function.Injective v := fun _ _ he =>
       Fin.ext (Nat.add_left_cancel (congrArg Fin.val he))
-    rw [show B = univ.image (f ∘ v) from rfl, card_image_of_injective _ (hinj.comp hv)]
+    rw [show T = univ.image (e ∘ v) from rfl, card_image_of_injective _ (heInj.comp hv)]
     simp
-  have hf (i : Fin S.card) := hs (e i) (hin.1 i)
+  have hb : B.card = m := (card_image_of_injective T hg).trans hT
+  have hsT : T ⊆ S := by
+    intro j hj
+    obtain ⟨k, _, rfl⟩ := mem_image.mp hj
+    exact hin.1 _
   apply rectangle d _ _ _ ha hb hm
   · intro p hp
     obtain ⟨i, _, rfl⟩ := mem_image.mp hp
-    have h := hd _ (hf (u i)).1
-    exact ⟨seq_nat_prime _,⟨h.1,h.2.1⟩,(hf _).2⟩
+    exact ⟨seq_nat_prime _,hs _ (hin.1 _)⟩
+  · intro p hp
+    obtain ⟨j,hj,rfl⟩ := mem_image.mp hp
+    exact ⟨seq_nat_prime _,(hs _ (hsT hj)).2⟩
   · intro p hp
     obtain ⟨i, _, rfl⟩ := mem_image.mp hp
-    exact ⟨seq_nat_prime _, (hf _).2⟩
-  · intro p hp q hq
-    obtain ⟨i, _, rfl⟩ := mem_image.mp hp
-    obtain ⟨j, _, rfl⟩ := mem_image.mp hq
-    have hij : u i < v j := show i.val < m + j.val from by omega
-    exact (hd _ (hf (u i)).1).2.2 _ (hin.2 _ _ hij) (hf (v j)).1
+    have hrel : ∀ j ∈ T, side.rel (e (u i)) j := by
+      intro j hj
+      obtain ⟨k,_,rfl⟩ := mem_image.mp hj
+      exact hin.2 _ _ (show u i < v k from show i.val < m+k.val by omega)
+    obtain ⟨U,hU,hc,hu⟩ := ht _ (hin.1 _) T hsT hT hrel
+    refine ⟨U.image g,image_mono g hU,by rw [hb,card_image_of_injective _ hg]; exact hc,?_⟩
+    intro q hq
+    obtain ⟨j,hj,rfl⟩ := mem_image.mp hq
+    exact hu _ hj
+
+section
+variable {P : ℕ → Prop} {side : Side}
+
+/-- Count by multiplier size, with no restriction on when these primes occur. -/
+theorem count (hP : ∀ i, P i → Restricted side P i) (S : Finset ℕ) {X m : ℕ} (hm : 4 ≤ m)
+    (hs : ∀ i ∈ S, P i ∧ seq (i+1) < X) (hsize : 2*m ≤ S.card) :
+    m^4 ≤ 48 * X^3 := by
+  obtain ⟨d,hd⟩ := assign hP
+  rw [show 48 = 48*(1:ℕ)^2 by decide]
+  apply dense_count side d S hm _ hsize
+  · intro i hi T hT hc hrel
+    refine ⟨T,Subset.rfl,by rw [hc],fun j hj => ?_⟩
+    exact (hd _ (hs i hi).1).2.2 _ (hrel j hj) (hs j (hT hj)).1
+  · intro i hi
+    have h := hd i (hs i hi).1
+    exact ⟨⟨h.1,h.2.1⟩,(hs i hi).2⟩
 
 private theorem scale_count (hP : ∀ i, P i → Restricted side P i) (S : Finset ℕ) (k : ℕ)
     (hs : ∀ i ∈ S, P i ∧ seq (i+1) < 16^k) :
@@ -300,7 +360,9 @@ private theorem scale_count (hP : ∀ i, P i → Restricted side P i) (S : Finse
   have : 0 < 4096^k := by positivity
   norm_num at hu
 
-private theorem sum_bound (hP : ∀ i, P i → Restricted side P i) (k : ℕ) (S : Finset ℕ)
+private theorem sum_bound
+    (hP : ∀ k (S : Finset ℕ), (∀ i ∈ S, P i ∧ 16^k ≤ seq (i+1) ∧ seq (i+1) < 16^(k+1)) →
+      S.card ≤ 8 * 8^(k+1)) (k : ℕ) (S : Finset ℕ)
     (hs : ∀ i ∈ S, P i ∧ seq (i+1) < 16^k) :
     ∑ i ∈ S, (1 : ℝ) / seq (i+1) ≤ 128 * (1 - (1/2 : ℝ)^k) := by
   induction k generalizing S with
@@ -325,8 +387,10 @@ private theorem sum_bound (hP : ∀ i, P i → Restricted side P i) (k : ℕ) (S
           exact_mod_cast hge
         _ = ((S \ T).card : ℝ) * (1 / 16^k) := by simp
         _ ≤ 8 * (8:ℝ)^(k+1) * (1 / 16^k) := by
-          have hc := (card_le_card (sdiff_subset (s := S) (t := T))).trans
-            (scale_count hP S (k+1) hs)
+          have hc := hP k (S \ T) (by
+            intro i hi
+            obtain ⟨hi,hno⟩ := mem_sdiff.mp hi
+            exact ⟨(hs i hi).1,le_of_not_gt fun hlt => hno (mem_filter.mpr ⟨hi,hlt⟩),(hs i hi).2⟩)
           gcongr
           exact_mod_cast hc
         _ = _ := by
@@ -335,8 +399,10 @@ private theorem sum_bound (hP : ∀ i, P i → Restricted side P i) (k : ℕ) (S
     rw [← sum_sdiff hT, pow_succ]
     linarith
 
-/-- A family with a proper exponent at each stage has finite reciprocal mass. -/
-theorem summable [DecidablePred P] (hP : ∀ i, P i → Restricted side P i) :
+/-- A bound of order X^(3/4) on each block gives finite reciprocal mass. -/
+theorem summable_of_blocks [DecidablePred P]
+    (hP : ∀ k (S : Finset ℕ), (∀ i ∈ S, P i ∧ 16^k ≤ seq (i+1) ∧ seq (i+1) < 16^(k+1)) →
+      S.card ≤ 8 * 8^(k+1)) :
     Summable (fun n => if P n then (1 : ℝ) / seq (n+1) else 0) := by
   apply summable_of_sum_le (c := 128)
   · intro i
@@ -349,6 +415,13 @@ theorem summable [DecidablePred P] (hP : ∀ i, P i → Restricted side P i) :
   refine (sum_bound hP k _ (fun i hi => ⟨(mem_filter.mp hi).2,
     lt_of_le_of_lt (le_sup (f := fun i => seq (i+1)) (mem_filter.mp hi).1) hv⟩)).trans ?_
   nlinarith [show 0 ≤ (1/2 : ℝ)^k by positivity]
+
+/-- A family with a proper exponent at each stage has finite reciprocal mass. -/
+theorem summable [DecidablePred P] (hP : ∀ i, P i → Restricted side P i) :
+    Summable (fun n => if P n then (1 : ℝ) / seq (n+1) else 0) := by
+  apply summable_of_blocks
+  intro k S hs
+  exact scale_count hP S (k+1) (fun i hi => ⟨(hs i hi).1,(hs i hi).2.2⟩)
 
 end
 
