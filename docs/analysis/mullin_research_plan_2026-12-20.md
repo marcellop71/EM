@@ -89,3 +89,7 @@ The [distinct-product proof](square_choices_2026-12-21.md) gives a single set of
 ## The cost of preserving the endpoint
 
 The [retained-step proof](retained_hits_2026-12-21.md) shows that the square simplification can preserve the last hit while destroying over seven eighths of the divisibilities on a common set of intervening tests. At a permanent miss under WM one fixed earlier choice and a few earlier repeats suffice to preserve the endpoint modulo $p^2$ and force the missed prime to be least at every test in this set. Further deletions of choices congruent to one cannot restore the original least factors there. A promising use of the product bound on the actual sequence is to count pairs of hits of one prime with a small intervening product.
+
+## Pairs on the actual orbit
+
+The [short-return estimate](short_returns_2026-12-21.md) bounds all pairs of hits of $p$ with intervening product at most $2^a$ by $4(k+1)^2a^2$, where $k=\lfloor\log_{16}p\rfloor$. One set of primes of finite reciprocal sum suffices for all $a$. For $k\ge64$, fewer than $8^k$ starting hits can return with product of choices above $p$ at most $p^{32\cdot2^k}$. This includes hits at primes never selected. The estimate does not control first hits or the distribution at a fixed missed modulus.
