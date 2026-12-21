@@ -65,3 +65,7 @@ The [localized window proof](window_escape_2026-12-20.md) now gives a quantitati
 ## Update on 21 December
 
 The [gap estimate](gap_dispersion_2026-12-21.md) applies to every interval in which all choices exceed a test prime \(p\), outside a set of test primes with convergent reciprocal sum. It also covers primes never selected. If \(p\) is still absent at the end of the interval, the estimate bounds how much reciprocal weight can accumulate without changing a given power of the running product modulo \(p\). The residue of the final product of a gap remains uncontrolled, especially when a few very large choices carry very little reciprocal weight.
+
+## Final products across cutoffs
+
+The [endpoint proof and repeat alternative](gap_endpoints_2026-12-21.md) now count complete maximal gaps over all cutoffs. Splitting at one choice gives a bound on distinct final residues at a typical future selected prime. At a fixed permanent miss under Weak Mullin, either the normalized endpoint weight exceeds 1 or at least half the progression mass up to arbitrary error lies on splits with four equal states. The unresolved cases include short gaps and empty children. We still have no upper bound that rules out a permanent miss.

@@ -511,7 +511,7 @@ theorem repeat_gaps {b r i : ℕ} (hr : r.Prime) (hi : repeatAt b r i)
   · exact Or.inl (return_of_power hi hl.le hf.1 hd h).2
   · exact Or.inr (return_of_power hi hl hf.2 hd h).2
 
-private theorem remove {A B C : ℕ → Prop} (h : ∀ p, A p → ¬ B p → C p) :
+theorem mass_remove {A B C : ℕ → Prop} (h : ∀ p, A p → ¬ B p → C p) :
     ∀ᶠ x in atTop, mass A x ≤ mass C x + mass B x := by
   filter_upwards [(Real.tendsto_log_atTop.comp Real.tendsto_log_atTop).eventually
     (eventually_gt_atTop 0)] with x hx
@@ -537,7 +537,7 @@ theorem concentration (hw : WeakMullin) (hn : ¬MullinConjecture) :
   obtain ⟨r,hr,hh,b,hb,hc⟩ := WindowEscape.concentration hw hn
   refine ⟨r,hr,hh,b,hb,fun c hlt => ?_⟩
   obtain ⟨d,hcd,hd⟩ := exists_between hlt
-  have h := remove (A := byPrime (fun i => repeatAt b r i ∧ rich b r i))
+  have h := mass_remove (A := byPrime (fun i => repeatAt b r i ∧ rich b r i))
     (B := exceptionalPrime (repeatAt b r))
     (C := byPrime (fun i => repeatAt b r i ∧ rich b r i ∧ controlled b r i))
     (by

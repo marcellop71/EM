@@ -62,6 +62,8 @@ The estimate can be vacuous on a gap of tiny reciprocal weight. A single enormou
 
 The next test should explicitly keep the products $G$ of the steps between successive choices at or below a fixed cutoff. For every prime $p$ at or below that cutoff, a gap starting at $u$ forbids $P_u G'\equiv-1\pmod p$ for every proper prefix product $G'$ of $G$. The endpoint is allowed to be a hit. A useful bound would distinguish gaps by their **final** $G\bmod r$ even when $M(I)$ is tiny. The challenge is to use these simultaneous restrictions from the greedy rule.
 
+The [follow-up on final products](gap_endpoints_2026-12-21.md) carries this out across varying cutoffs. The problem at one specified cutoff remains open.
+
 ## Verification
 
 The full build of EM and EMRegistry passed. The axiom audit checked 7,649 library declarations and all 473 registry declarations. None depended on nonstandard axioms. Direct checks of 20 results, including the combined concentration theorem, reported only propositional extensionality, classical choice and quotient soundness.

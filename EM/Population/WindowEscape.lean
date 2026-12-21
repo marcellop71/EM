@@ -130,7 +130,7 @@ def near (i h : ℕ) : Prop :=
 private theorem slots_mono {i j : ℕ} (h : i ≤ j) (k : ℕ) : slots k i ⊆ slots k j :=
   filter_subset_filter _ (range_mono h)
 
-private theorem near_of_group {i j h : ℕ}
+theorem near_of_group {i j h : ℕ}
     (hg : group (block i) j = group (block i) i) (hj : j ≤ h) : near i h := by
   let k := block i
   have hw : 0 < width k := by unfold width; positivity
