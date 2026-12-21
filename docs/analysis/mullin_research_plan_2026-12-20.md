@@ -81,3 +81,7 @@ The [factor and lift proof](repeat_factors_2026-12-21.md) shows that a typical r
 ## Reusing larger factors
 
 The [cofactor list bound](cofactor_lists_2026-12-21.md) excludes any $2^k$ choices of $d$ per block in $P_i+1=q_i^a d x^r$ with $r\nmid a$, up to a convergent reciprocal sum for $q_i\equiv1\bmod r$. The same fixed $b$ works for every such sequence of lists in the conditional lower bound. If $r$ does not divide the selected multiplicity, at least one larger factor of multiplicity nonzero modulo $r$ must typically escape any prescribed $T_k$ with $r^{|T_k|}\le2^k$. The unresolved cases are high selected multiplicity and larger factors that keep changing.
+
+## Square hits and the effect of deleting earlier choices
+
+The [distinct-product proof](square_choices_2026-12-21.md) gives a single set of $O(\sqrt p\log p)$ earlier choices whose subsets realize every unit modulo $p^2$, even inside a fixed family, up to finite reciprocal loss. Almost every square hit can be made simple by deleting earlier square-hit selections. Under WM, a permanent miss forces many stages at which deleting few factors after an arbitrarily long fixed prefix would make the least missed prime the next choice while preserving the original residue modulo $p^2$. The greedy validity of the intervening steps is the missing condition.

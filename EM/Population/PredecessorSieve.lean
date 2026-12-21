@@ -572,7 +572,7 @@ theorem failure_of_repeat {r b i : ℕ} (hr : r.Prime) (hh : repeatAt b r i) : f
     exact (neg_add_eq_zero.mp hb)
   exact ⟨he,fun hc => hn ((test he).mp hc)⟩
 
-private theorem least {r a : ℕ} (hr : r.Prime) (hd : r ∣ a+1)
+theorem least {r a : ℕ} (hr : r.Prime) (hd : r ∣ a+1)
     (hs : ∀ s : ℕ, Nat.Prime s → s < r → s ∣ a) : (a+1).minFac = r := by
   have hn : a+1 ≠ 1 := fun he => hr.not_dvd_one (he ▸ hd)
   have hp := Nat.minFac_prime hn
