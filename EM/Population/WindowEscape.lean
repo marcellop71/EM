@@ -21,7 +21,7 @@ open scoped Classical
 noncomputable section
 namespace WindowEscape
 
-private theorem many_triples {m n : ℕ} (hm : 4 ≤ m) (hn : m ≤ n + m/32) :
+theorem many_triples {m n : ℕ} (hm : 4 ≤ m) (hn : m ≤ n + m/32) :
     (2+1)*m.choose 3 ≤ 2*2*n.choose 3 := by
   have hh (t : ℕ) : (t-2)*((t-1)*t) = 6*t.choose 3 := by
     simpa [Nat.descFactorial_succ,Nat.factorial] using
@@ -299,7 +299,7 @@ private theorem fixed {b r j i : ℕ} (hj : j ≤ i)
 
 /-- At least one of the two consecutive starts has a nontrivial d-th
 power whenever their quotient does. -/
-private theorem separate {i j d : ℕ} (hj : j < i)
+theorem separate {i j d : ℕ} (hj : j < i)
     (hne : (seq (j+1) : ZMod (seq (i+1)))^d ≠ 1) :
     (segment j i : ZMod (seq (i+1)))^d ≠ 1 ∨
     (segment (j+1) i : ZMod (seq (i+1)))^d ≠ 1 := by
@@ -310,17 +310,19 @@ private theorem separate {i j d : ℕ} (hj : j < i)
 
 /-- An earlier visit to the same least factor, with a window returning
 to 1 modulo r but outside the r-th powers at the selected prime. -/
-def witness (b r i h : ℕ) : Prop :=
-  near i h ∧ (b*prod h+1).minFac = r ∧ segment h i ≡ 1 [MOD r] ∧
+def returnAt (b r i h : ℕ) : Prop :=
+  (b*prod h+1).minFac = r ∧ segment h i ≡ 1 [MOD r] ∧
   ¬seq (i+1) ∣ prod h+1 ∧
   ∀ x : ZMod (seq (i+1)), (segment h i : ZMod (seq (i+1))) ≠ x^r
 
+def witness (b r i h : ℕ) : Prop := near i h ∧ returnAt b r i h
+
 def starts (b r i : ℕ) : Finset ℕ := (range i).filter (witness b r i)
 
-private theorem start {b r i h : ℕ} (hi : repeatAt b r i) (hh : h ≤ i) (hnear : near i h)
+theorem return_of_power {b r i h : ℕ} (hi : repeatAt b r i) (hh : h ≤ i)
     (hf : (b*prod h+1).minFac = r) (hd : r ∣ seq (i+1)-1)
     (hn : (segment h i : ZMod (seq (i+1)))^((seq (i+1)-1)/r) ≠ 1) :
-    h ∈ starts b r i := by
+    h < i ∧ returnAt b r i h := by
   let : Fact (seq (i+1)).Prime := ⟨seq_nat_prime _⟩
   have he : ¬ seq (i+1) ∣ prod h+1 := by
     intro ht
@@ -330,7 +332,7 @@ private theorem start {b r i h : ℕ} (hi : repeatAt b r i) (hh : h ≤ i) (hnea
   have hl : h < i := lt_of_le_of_ne hh (by
     rintro rfl
     exact he (QuadraticStep.seq_succ_dvd_euclid _))
-  refine mem_filter.mpr ⟨mem_range.mpr hl,hnear,hf,fixed hh hf hi.1,he,fun x hx => ?_⟩
+  refine ⟨hl,hf,fixed hh hf hi.1,he,fun x hx => ?_⟩
   have hpos : 0 < seq (i+1)-1 := Nat.sub_pos_of_lt (seq_nat_prime _).one_lt
   have hx0 : x ≠ 0 := fun h0 => unit hh (hx.trans (by
     rw [h0,zero_pow (by rintro rfl; simp [hpos.ne'] at hd)]))
@@ -353,8 +355,10 @@ theorem pairs {P : ℕ → Prop} {b r i : ℕ} (hr : r.Prime) (hi : repeatAt b r
   obtain ⟨hl,⟨hj',hg⟩,hk,hn⟩ := hT j hj
   refine ⟨hl,hj',hk,?_⟩
   rcases separate hl hn with h|h
-  · exact Or.inl (start hi hl.le (near_of_group hg le_rfl) (hp j hj').1 hd h)
-  · exact Or.inr (start hi hl (near_of_group hg (Nat.le_succ j)) (hp j hj').2 hd h)
+  · have hx := return_of_power hi hl.le (hp j hj').1 hd h
+    exact Or.inl (mem_filter.mpr ⟨mem_range.mpr hx.1,near_of_group hg le_rfl,hx.2⟩)
+  · have hx := return_of_power hi hl (hp j hj').2 hd h
+    exact Or.inr (mem_filter.mpr ⟨mem_range.mpr hx.1,near_of_group hg (Nat.le_succ j),hx.2⟩)
 
 /-- The starts are counted without multiplicity. -/
 theorem many {P : ℕ → Prop} {b r i : ℕ} (hr : r.Prime) (hi : repeatAt b r i)

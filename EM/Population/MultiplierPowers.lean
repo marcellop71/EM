@@ -237,6 +237,42 @@ private theorem triples {A B : Finset ℕ} {X K : ℕ}
   rw [sum_image inj] at hl
   exact hl
 
+/-- A common set of m test primes bounds the number of exceptional
+moduli, which need not have the same size as the test set. -/
+theorem uneven {A B : Finset ℕ} {X m K : ℕ}
+    (ha : ∀ p ∈ A, p.Prime ∧ (0 < d p ∧ d p < p-1) ∧ p < X)
+    (hb : ∀ q ∈ B, q.Prime ∧ q < X)
+    (htest : ∀ p ∈ A, ∃ G ⊆ B, (K+1)*B.card.choose 3 ≤ 2*K*G.card.choose 3 ∧
+      ∀ q ∈ G, (q : ZMod p)^(d p) = 1)
+    (hmb : B.card = m) (hm : 4 ≤ m) :
+    A.card * m^3 ≤ 48 * K^2 * X ^ 3 := by
+  by_cases hz : A.card = 0
+  · simp [hz]
+  let a := A.card
+  have ha0 : 0 < a := Nat.pos_of_ne_zero hz
+  have hu := (triples d ha hb htest).trans
+    (mul_le_mul_of_nonneg_left (moment d ha) (sq_nonneg _))
+  rw [hmb] at hu
+  have hu' : m.choose 3 * a^2 ≤ K^2 * (a * (X^3 + a * X^2)) := by exact_mod_cast hu
+  have hax : a ≤ X := by
+    simpa [a] using card_le_card (show A ⊆ range X from
+      fun p hp => mem_range.mpr (ha p hp).2.2)
+  have hchoose : m^3 ≤ 24 * m.choose 3 := by
+    have ht := Nat.descFactorial_eq_factorial_mul_choose m 3
+    norm_num [Nat.descFactorial_succ, Nat.factorial] at ht
+    calc
+      _ = m * m * m := by ring
+      _ ≤ (2*(m-2)) * (2*(m-1)) * m := by gcongr <;> omega
+      _ = 24 * m.choose 3 := by nlinarith
+  apply Nat.le_of_mul_le_mul_left _ ha0
+  calc
+    _ = m^3 * a^2 := by unfold a; ring
+    _ ≤ 24 * m.choose 3 * a^2 := Nat.mul_le_mul_right _ hchoose
+    _ ≤ 24 * (K^2 * (a * (X^3 + X * X^2))) := by
+      rw [mul_assoc]
+      exact Nat.mul_le_mul_left _ (hu'.trans (by gcongr))
+    _ = _ := by ring
+
 /-- Two equally large groups of primes below X with the prescribed power
 relations have size O(X^(3/4)). -/
 private theorem rectangle {A B : Finset ℕ} {X m K : ℕ}
@@ -246,28 +282,9 @@ private theorem rectangle {A B : Finset ℕ} {X m K : ℕ}
       ∀ q ∈ G, (q : ZMod p)^(d p) = 1)
     (hma : A.card = m) (hmb : B.card = m) (hm : 4 ≤ m) :
     m ^ 4 ≤ 48 * K^2 * X ^ 3 := by
-  have hu := (triples d ha hb htest).trans
-    (mul_le_mul_of_nonneg_left (moment d ha) (sq_nonneg _))
-  rw [hma, hmb] at hu
-  have hu' : m.choose 3 * m^2 ≤ K^2 * (m * (X^3 + m * X^2)) := by exact_mod_cast hu
-  have hmx : m ≤ X := by
-    simpa [hma] using card_le_card (show A ⊆ range X from
-      fun p hp => mem_range.mpr (ha p hp).2.2)
-  have hchoose : m^3 ≤ 24 * m.choose 3 := by
-    have ht := Nat.descFactorial_eq_factorial_mul_choose m 3
-    norm_num [Nat.descFactorial_succ, Nat.factorial] at ht
-    calc
-      _ = m * m * m := by ring
-      _ ≤ (2*(m-2)) * (2*(m-1)) * m := by gcongr <;> omega
-      _ = 24 * m.choose 3 := by nlinarith
-  apply Nat.le_of_mul_le_mul_left _ (by omega : 0 < m)
-  calc
-    _ = m^3 * m^2 := by ring
-    _ ≤ 24 * m.choose 3 * m^2 := Nat.mul_le_mul_right _ hchoose
-    _ ≤ 24 * (K^2 * (m * (X^3 + X * X^2))) := by
-      rw [mul_assoc]
-      exact Nat.mul_le_mul_left _ (hu'.trans (by gcongr))
-    _ = _ := by ring
+  have hu := uneven d ha hb htest hmb hm
+  rw [hma,← pow_succ'] at hu
+  exact hu
 
 end
 

@@ -61,3 +61,7 @@ A useful intermediate result would bound a specified part of the reciprocal sum 
 ## First result from this plan
 
 The [localized window proof](window_escape_2026-12-20.md) now gives a quantitative restriction on earlier choices. For fixed \(b,r\), outside a set of repeats with finite reciprocal sum, a selected prime \(p\) has more than \(p^{3/4}/16\) distinct earlier starts with \(W=1\bmod r\) and \(W\) outside the \(r\)-th powers modulo \(p\). Between any such start and the selection there are fewer than \(8^k(k+1)^2\) choices smaller than \(p\), where \(k=\lfloor\log_{16} p\rfloor\). Larger choices can be arbitrarily numerous. The argument removes one class of exceptional histories while leaving the total possible mass of repeats open.
+
+## Update on 21 December
+
+The [gap estimate](gap_dispersion_2026-12-21.md) applies to every interval in which all choices exceed a test prime \(p\), outside a set of test primes with convergent reciprocal sum. It also covers primes never selected. If \(p\) is still absent at the end of the interval, the estimate bounds how much reciprocal weight can accumulate without changing a given power of the running product modulo \(p\). The residue of the final product of a gap remains uncontrolled, especially when a few very large choices carry very little reciprocal weight.
