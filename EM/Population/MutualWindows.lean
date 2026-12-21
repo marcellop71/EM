@@ -379,7 +379,7 @@ theorem nonpower {x : ℕ} (hr : r.Prime) (hd : q i ≡ 1 [MOD r])
   apply he
   rw [project,hz,← pow_mul,Nat.mul_div_cancel' hh,ZMod.pow_card_sub_one_eq_one hn]
 
-private theorem append (h : i < j) : segment (i+1) (j+1) = segment (i+1) j * q j := by
+theorem append (h : i < j) : segment (i+1) (j+1) = segment (i+1) j * q j := by
   apply Nat.mul_left_cancel (show 0 < prod (i+1) by have := prod_ge_two (i+1); omega)
   rw [product (Nat.succ_le_succ h.le),← mul_assoc,product h,prod_succ j]
 

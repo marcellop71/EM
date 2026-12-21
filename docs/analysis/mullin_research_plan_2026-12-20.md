@@ -73,3 +73,7 @@ The [endpoint proof and repeat alternative](gap_endpoints_2026-12-21.md) now cou
 ## Individual gap shapes
 
 The [two-way tests](mutual_windows_2026-12-21.md) give a convergent reciprocal sum for splits whose two children each have at least $(k+1)^2$ slots. Even a repeat at a local maximum must typically have many earlier and later repeats of the same shape that are non-powers at one another. In particular its cofactor is a non-power at many earlier repeat primes. The next question is which larger prime factors can account for those failures.
+
+## Discarded factors and prime squares
+
+The [factor and lift proof](repeat_factors_2026-12-21.md) shows that a typical repeat has a larger prime factor of multiplicity nonzero modulo $r$, or its entire candidate is an $r$-th power. In the power case two extended products must return modulo $r^2$ even when the shared interior does not. Under WM a permanent miss forces upper harmonic density at least $1/(r(r-2))$ at one fixed $b$ after restricting to $q_i\equiv1\bmod r$ with $q_i\not\equiv1\bmod r^2$ and retaining these tests.

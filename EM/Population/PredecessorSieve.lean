@@ -661,6 +661,22 @@ private theorem early_zero (N : ℕ) :
   apply summable_of_ne_finset_zero (s := (range N).image (fun i => Mullin.seq (i+1)))
   exact fun p hp => ite_eq_right hp
 
+/-- Restrict to a family of selected primes before summing over the
+r-2 allowed repeat classes. The initial stages have vanishing mass. -/
+theorem short_cover {r : ℕ} (hh : ∀ᶠ i in atTop, HeadDynamics.head i = r)
+    (T : ℕ → Prop) :
+    ∃ old : ℕ → Prop, Tendsto (mass old) atTop (𝓝 0) ∧
+      ∀ᶠ x in atTop, mass (fun p => mismatch r p ∧ T p) x ≤ mass old x +
+        ∑ b ∈ Ico 2 r, mass (fun p => repeated b r p ∧ T p) x := by
+  obtain ⟨N,hN⟩ := eventually_atTop.mp hh
+  refine ⟨_,early_zero N,cover ?_⟩
+  rintro p _ ⟨hp,ht⟩
+  obtain ⟨i,rfl,hf⟩ := (failure_iff r p).mp hp
+  rcases lt_or_ge i N with hi|hi
+  · exact Or.inl (mem_image.mpr ⟨i,mem_range.mpr hi,rfl⟩)
+  obtain ⟨b,hb,hb'⟩ := short_repeat (hN i hi) hf
+  exact Or.inr ⟨b,hb,⟨i,rfl,hb'⟩,ht⟩
+
 /-- The extra slot between r-2 and r-1 matters. This asks for a common
 subsequence of cutoffs for the finitely many b at each prime r. -/
 def RepeatBound : Prop := ∀ r : ℕ, r.Prime → 3 ≤ r →
