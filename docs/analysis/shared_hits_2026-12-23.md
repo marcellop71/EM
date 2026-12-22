@@ -38,8 +38,23 @@ Start from any family $\mathcal P$ of primes. In each round discard every prime 
 * **No prime with a hit is shown to be discarded.** A core prime needs, at each hit, companion mass growing with $D$. For a fixed prime this fails once $D$ is large, but the bound $D+128$ grows too.
 * **A sufficient condition for part (b).** If for some $D$ every hit of a missed prime had total missed weight in its interval below $D\sigma_j/c_i$, the missed primes with a hit would have reciprocal sum at most $D+128$. I have no bound of this kind. Many missed primes dividing one candidate contradict nothing known.
 
-A natural next test is to combine the tests with `ShortReturns.shared_count`. Two hits of a core prime each carry more than $8^k$ core companions, and the primes common to both hits are limited by the size of the product of the choices in between.
+## Combination with the bound on shared primes
+
+**The combination gives a statement about two hits and no bound on the core.** Let $p$ be a core prime with $k\ge1$, hit at stages $u<v$ with $c_u,c_v\le2^k$, and let the product of the choices on $[u,v)$ be at most $2^m$. Then there are sets $B_u,B_v$ of core primes of the size of $p$, dividing $E_u$ and $E_v$ respectively, with
+$$
+ |B_u|>8^k,\qquad |B_v|>8^k,\qquad (k+1)\,|B_u\cap B_v|\le m .
+$$
+This is `SharedHits.fresh`. It uses the escape test at $d=1$ and `ShortReturns.shared_count`. If $m<(k+1)8^k$, each hit has a core companion that does not divide the other candidate.
+
+No counting of this kind can show that a core prime has no hit. The tests ask for the following weight at a stage $i$ and a size interval $k$ in which a core prime is hit.
+
+* Mass: at least $D\sigma_j/c_i$. Over all intervals this is at most $D/c_i$.
+* Escape, only when $c_i\le2^k$: more than $8^k$ primes, each of weight at least $16^{-k-1}$. Over the intervals concerned this is at most $1/(8c_i)$.
+
+Since $\sum_i1/c_i\le1$, the total weight asked for at all stages is at most $D+1/8$, even if no companion is ever used twice. The reciprocals of the primes in the intervals diverge. So a limit on how often companions are shared cannot conflict with the tests. The thresholds are summable by design, which is what makes the discarded part bounded.
+
+A stronger test would have to ask for a total weight that diverges, and then the discarded primes would no longer have bounded reciprocal sum by this argument. I see no way around this within the scheme.
 
 ## Verification
 
-`lake build EM EMRegistry` passed. The axiom audit covered 8,085 EM declarations and 473 registry declarations with no nonstandard axioms. `CompanionPrimes.bound`, `realize`, `SharedHits.removed_bound`, `stable`, `core_complete` and `weak_iff_core` depend only on `propext`, `Classical.choice` and `Quot.sound`. The forbidden-term, placeholder and Lean-reference checks passed.
+`lake build EM EMRegistry` passed. The axiom audit covered 8,086 EM declarations and 473 registry declarations with no nonstandard axioms. `CompanionPrimes.bound`, `realize`, `SharedHits.removed_bound`, `stable`, `core_complete`, `fresh` and `weak_iff_core` depend only on `propext`, `Classical.choice` and `Quot.sound`. The forbidden-term, placeholder and Lean-reference checks passed.

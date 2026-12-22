@@ -251,4 +251,35 @@ theorem weak_iff_core (hd : 0 ≤ D) : WeakMullin ↔
   · rw [ite_eq_left hc,ite_eq_left ⟨hc.1,hc⟩]
   rw [ite_eq_right hc,ite_eq_right fun h => hc h.2]
 
+/-- **Two hits of a core prime.** At hits with small winners each hit has more
+than 8^k core companions of the same size, and the companions common to both
+are limited by the bit length of the product of the choices in between. -/
+theorem fresh {u v m : ℕ} (hp : core D P p) (hk : 1 ≤ Nat.log 16 p) (huv : u < v)
+    (hu : p ∣ prod u+1) (hv : p ∣ prod v+1) (fu : far u p) (fv : far v p)
+    (hm : WindowEscape.segment u v ≤ 2^m) :
+    ∃ Bu Bv : Finset ℕ, 8^(Nat.log 16 p) < Bu.card ∧ 8^(Nat.log 16 p) < Bv.card ∧
+      (∀ r ∈ Bu, core D P r ∧ r ∣ prod u+1 ∧ Nat.log 16 r = Nat.log 16 p) ∧
+      (∀ r ∈ Bv, core D P r ∧ r ∣ prod v+1 ∧ Nat.log 16 r = Nat.log 16 p) ∧
+      (Nat.log 16 p+1) * (Bu ∩ Bv).card ≤ m := by
+  have h16 : 16 ≤ p := by
+    calc
+      16 = 16^1 := by norm_num
+      _ ≤ 16^(Nat.log 16 p) := Nat.pow_le_pow_right (by decide) hk
+      _ ≤ p := Nat.pow_log_le_self _ (core_sub D P hp).1.ne_zero
+  obtain ⟨Bu,hBu,cu,-⟩ := (stable D P hp u hu).2 fu 1 (by decide) (by omega)
+  obtain ⟨Bv,hBv,cv,-⟩ := (stable D P hp v hv).2 fv 1 (by decide) (by omega)
+  have mem {i : ℕ} {r : ℕ} (hr : r ∈ peers (fun _ => core D P) 0 i p) :
+      core D P r ∧ r ∣ prod i+1 ∧ Nat.log 16 r = Nat.log 16 p := by
+    obtain ⟨_,⟨_,hd,hc⟩,hl,_⟩ := mem_filter.mp hr
+    exact ⟨hc,hd,hl⟩
+  refine ⟨Bu,Bv,cu,cv,fun r hr => mem (hBu hr),fun r hr => mem (hBv hr),?_⟩
+  apply ShortReturns.shared_count (z := (u,v))
+  intro r hr
+  obtain ⟨hru,hrv⟩ := mem_inter.mp hr
+  obtain ⟨hc,hdu,hl⟩ := mem (hBu hru)
+  have hr' := (core_sub D P hc).1
+  refine ⟨hr',?_,huv,hdu,(mem (hBv hrv)).2.1,hm⟩
+  rw [← hl]
+  exact Nat.pow_log_le_self _ hr'.ne_zero
+
 end SharedHits
