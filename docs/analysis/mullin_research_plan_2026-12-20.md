@@ -101,3 +101,7 @@ The [first-appearance criterion](first_sight_2026-12-21.md) admits every prime d
 ## Shifted primes and a bounded number of missing factors
 
 The [subset product and factor count results](shifted_primes_2026-12-22.md) allow \(p\) to be any prime. Positive upper harmonic density for \(p-1\mid P_N\) implies WM. Even allowing repeated factors, ignoring every factor above a fixed \(Y\), and leaving \(B\) additional distinct factors uncovered suffices if the same \(B\) and positive mass work for every \(Y\). If the same \(B\) works at every mass below one, at most \(B\) primes are missed. An exact product formula for the first sample uses a uniform harmonic estimate checked against OpenAI's Brun–Titchmarsh theorem on PF1.
+
+## Gaps inside actual candidates
+
+The [reciprocal gap bound](greedy_2026-12-22.md) limits the total reciprocal weight of misses with sufficient isolation from smaller competitors to one. In the shifted-prime criterion we can credit these hits, including repeated losses, in place of exhibiting actual wins. For the weaker reciprocal divergence goal it suffices to prove divergence on primes that occur at least once without a competing prime divisor in \((p/2,p)\). The upper estimates alone say nothing about primes never hit.

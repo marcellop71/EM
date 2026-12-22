@@ -28,10 +28,11 @@ private theorem scale : Tendsto (fun x => Real.log (Real.log x)) atTop atTop :=
 private theorem odd {r : ℕ} (hr : r ∈ MissingPrimes) : Odd r :=
   Nat.odd_iff.mpr (hr.1.eq_two_or_odd.resolve_left (fun h => hr.2 0 (seq_zero.trans h.symm)))
 
-private theorem model_bound (hf : (F : Set ℕ) ⊆ MissingPrimes) (hy : ∀ r ∈ F, r ≤ Y)
-    (B : ℕ) :
-    ∀ᶠ x in atTop, ∀ N, (1/2:ℝ)^B * mass (sample B Y N) x ≤ model (1/2) 2 F x := by
-  filter_upwards [scale.eventually (eventually_gt_atTop 0)] with x hx N
+private theorem model_bound (F : Finset ℕ) (B : ℕ) :
+    ∀ᶠ x in atTop, ∀ T : ℕ → Prop,
+      (∀ p : ℕ, Nat.Prime p → T p → p ≡ 1 [MOD 2] ∧ (F.filter fun r => p ≡ 1 [MOD r]).card ≤ B) →
+      (1/2:ℝ)^B * mass T x ≤ model (1/2) 2 F x := by
+  filter_upwards [scale.eventually (eventually_gt_atTop 0)] with x hx T hT
   simp only [model,avg,mass,← mul_div_assoc,mul_sum]
   apply div_le_div_of_nonneg_right _ hx.le
   apply sum_le_sum
@@ -42,39 +43,50 @@ private theorem model_bound (hf : (F : Set ℕ) ⊆ MissingPrimes) (hy : ∀ r �
     intro r _
     unfold factor
     split <;> norm_num
-  by_cases h : sample B Y N p
-  · rw [ite_eq_left h,ite_eq_left h.1,← mul_div_assoc,mul_one]
+  by_cases h : T p
+  · rw [ite_eq_left h,ite_eq_left (hT p hp' h).1,← mul_div_assoc,mul_one]
     apply div_le_div_of_nonneg_right _ (Nat.cast_nonneg _)
     unfold factor
     rw [← prod_filter,prod_const]
     apply pow_le_pow_of_le_one (by norm_num) (by norm_num)
-    refine le_trans (card_le_card ?_) h.2
-    intro r hr
-    obtain ⟨hr,ha⟩ := mem_filter.mp hr
-    have hd := (Nat.modEq_iff_dvd' hp'.pos).mp ha.symm
-    exact mem_filter.mpr ⟨Nat.mem_primeFactors.mpr ⟨(hf hr).1,hd,
-      by have := hp'.one_lt; omega⟩,hy r hr,missing_not_dvd_prod (hf hr) N⟩
+    exact (hT p hp' h).2
   rw [ite_eq_right h,mul_zero]
   split <;> positivity
 
 def Frequent (B : ℕ) (δ : ℝ) :=
   ∀ Y : ℕ, ∃ᶠ x in atTop, ∃ N, δ ≤ mass (sample B Y N) x
 
-theorem bound (hδ : 0 < δ) (h : Frequent B δ) (hf : (F : Set ℕ) ⊆ MissingPrimes) :
+/-- The sample can vary with x. It need only meet at most B
+progressions from the fixed list of misses. -/
+theorem bound_of_sample (hδ : 0 < δ) (hf : (F : Set ℕ) ⊆ MissingPrimes)
+    (h : ∃ᶠ x in atTop, ∃ T : ℕ → Prop, δ ≤ mass T x ∧
+      ∀ p : ℕ, Nat.Prime p → T p → p ≡ 1 [MOD 2] ∧ (F.filter fun r => p ≡ 1 [MOD r]).card ≤ B) :
     weight F ≤ -2 * Real.log ((1/2:ℝ)^B * δ) := by
-  let Y := F.sup id
   have hl := model_limit (1/2) F (by decide : 1 < 2)
     (fun r hr => ⟨(hf hr).1,Nat.coprime_two_left.mpr (odd (hf hr))⟩)
   rw [show Nat.totient 2 = 1 by decide,Nat.cast_one,div_one,one_mul] at hl
   have hb : (1/2:ℝ)^B * δ ≤ density (1/2) F := by
     refine le_of_tendsto_of_tendsto_of_frequently tendsto_const_nhds hl ?_
-    have hy : ∀ r ∈ F, r ≤ Y := fun r hr => le_sup (f := id) hr
-    apply ((h Y).and_eventually (model_bound hf hy B)).mono
-    rintro x ⟨⟨N,hN⟩,hx⟩
-    exact (mul_le_mul_of_nonneg_left hN (by positivity)).trans (hx N)
+    apply (h.and_eventually (model_bound F B)).mono
+    rintro x ⟨⟨T,ht,hT⟩,hx⟩
+    exact (mul_le_mul_of_nonneg_left ht (by positivity)).trans (hx T hT)
   have he := hb.trans (density_le (by norm_num) (by norm_num) fun _ hr => (hf hr).1)
   have ht := (Real.log_le_iff_le_exp (by positivity)).mpr he
   linarith
+
+theorem bound (hδ : 0 < δ) (h : Frequent B δ) (hf : (F : Set ℕ) ⊆ MissingPrimes) :
+    weight F ≤ -2 * Real.log ((1/2:ℝ)^B * δ) := by
+  let Y := F.sup id
+  refine bound_of_sample hδ hf ((h Y).mono ?_)
+  rintro x ⟨N,hN⟩
+  refine ⟨sample B Y N,hN,?_⟩
+  intro p hp' h
+  refine ⟨h.1,le_trans (card_le_card ?_) h.2⟩
+  intro r hr
+  obtain ⟨hr,ha⟩ := mem_filter.mp hr
+  have hd := (Nat.modEq_iff_dvd' hp'.pos).mp ha.symm
+  exact mem_filter.mpr ⟨Nat.mem_primeFactors.mpr ⟨(hf hr).1,hd,
+    by have := hp'.one_lt; omega⟩,le_sup (f := id) hr,missing_not_dvd_prod (hf hr) N⟩
 
 theorem weak_of_frequent (hδ : 0 < δ) (h : Frequent B δ) : WeakMullin := by
   rw [FirstSight.weak_iff (by norm_num : (0:ℝ) < 1/2) (by norm_num)]

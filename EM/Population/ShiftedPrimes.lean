@@ -111,7 +111,7 @@ private theorem mass_le {x : ℝ} (hx : 0 < Real.log (Real.log x)) {A B : ℕ �
   simpa only [sum_empty,add_zero] using cover_at (A := A) (B := B) (F := ∅)
     (C := fun _ _ => False) hx (fun p _ hp ha => Or.inl (h p hp ha))
 
-private theorem all_primes :
+theorem all_primes :
     Tendsto (mass (fun p => p ≡ 1 [MOD 1])) atTop (𝓝 1) := by
   have hl := progression 2 (by decide)
   rw [show Nat.totient 2 = 1 by decide,Nat.cast_one,div_one] at hl
