@@ -22,14 +22,15 @@ variable {i j k p : ℕ} {S : Finset ℕ}
 private theorem inj : Function.Injective q :=
   fun _ _ he => Nat.succ.inj (seq_injective _ _ he)
 
-private theorem recover (T : Finset ℕ) :
-    (∏ i ∈ T, q i).primeFactors = T.image q := by
-  have hh : ∀ x ∈ T.image q, Nat.Prime x := by
+private theorem recover (r : ℕ → ℕ) (hinj : Function.Injective r)
+    (hr : ∀ i ∈ S, (r i).Prime) (T : Finset ℕ) (ht : T ⊆ S) :
+    (∏ i ∈ T, r i).primeFactors = T.image r := by
+  have hh : ∀ x ∈ T.image r, Nat.Prime x := by
     intro x hx
-    obtain ⟨i,_,rfl⟩ := mem_image.mp hx
-    exact seq_nat_prime _
+    obtain ⟨i,hi,rfl⟩ := mem_image.mp hx
+    exact hr i (ht hi)
   have he := Nat.primeFactors_prod hh
-  rwa [prod_image inj.injOn] at he
+  rwa [prod_image hinj.injOn] at he
 
 private theorem mem_pairs {G : Type*} [CommGroup G] {f : ℕ → G} {x : G} :
     x ∈ DistinctProducts.pairs f S ↔ ∃ T ∈ S.powersetCard 2, (∏ i ∈ T, f i) = x :=
@@ -37,10 +38,11 @@ private theorem mem_pairs {G : Type*} [CommGroup G] {f : ℕ → G} {x : G} :
 
 /-- Two distinct primes below 16p have product below 256p². Given the
 residue, at most 256 choices of quotient determine the integer. -/
-theorem pair_count [Fact p.Prime] (f : ℕ → (ZMod (p^2))ˣ)
-    (hs : ∀ i ∈ S, q i < 16*p ∧ (f i : ZMod (p^2)) = q i) :
+private theorem prime_pairs [Fact p.Prime] (r : ℕ → ℕ) (hinj : Function.Injective r)
+    (hr : ∀ i ∈ S, (r i).Prime) (f : ℕ → (ZMod (p^2))ˣ)
+    (hs : ∀ i ∈ S, r i < 16*p ∧ (f i : ZMod (p^2)) = r i) :
     S.card.choose 2 ≤ 256 * (DistinctProducts.pairs f S).card := by
-  let v (T : Finset ℕ) := ∏ i ∈ T, q i
+  let v (T : Finset ℕ) := ∏ i ∈ T, r i
   have hp := (Fact.out : p.Prime).pos
   have he (T : Finset ℕ) (ht : T ⊆ S) :
       ((∏ i ∈ T, f i : (ZMod (p^2))ˣ) : ZMod (p^2)) = (v T : ZMod (p^2)) := by
@@ -67,7 +69,13 @@ theorem pair_count [Fact p.Prime] (f : ℕ → (ZMod (p^2))ˣ)
     calc
       _ = v T % p^2 + p^2 * (v T / p^2) := (Nat.mod_add_div _ _).symm
       _ = v U := by rw [show v T % p^2 = v U % p^2 from hm,ha,Nat.mod_add_div]
-  exact image_injective inj ((recover T).symm.trans ((congrArg Nat.primeFactors hv).trans (recover U)))
+  exact image_injective hinj ((recover r hinj hr T (mem_powersetCard.mp ht).1).symm.trans
+    ((congrArg Nat.primeFactors hv).trans (recover r hinj hr U (mem_powersetCard.mp hu).1)))
+
+theorem pair_count [Fact p.Prime] (f : ℕ → (ZMod (p^2))ˣ)
+    (hs : ∀ i ∈ S, q i < 16*p ∧ (f i : ZMod (p^2)) = q i) :
+    S.card.choose 2 ≤ 256 * (DistinctProducts.pairs f S).card :=
+  prime_pairs q inj (fun _ _ => seq_nat_prime _) f hs
 
 private theorem order [Fact p.Prime] :
     Fintype.card (ZMod (p^2))ˣ = p*(p-1) := by
@@ -75,10 +83,10 @@ private theorem order [Fact p.Prime] :
 
 /-- A proper subgroup too large to have order dividing p-1 forces
 all generators into a proper power kernel modulo p. -/
-theorem generates [Fact p.Prime] (f : ℕ → (ZMod (p^2))ˣ)
-    (hs : ∀ i ∈ S, (f i : ZMod (p^2)) = q i)
+private theorem generates_of_residues [Fact p.Prime] (r : ℕ → ℕ) (f : ℕ → (ZMod (p^2))ˣ)
+    (hs : ∀ i ∈ S, (f i : ZMod (p^2)) = r i)
     (hc : p-1 < (DistinctProducts.pairs f S).card)
-    (he : ∀ d : ℕ, 0 < d → d < p-1 → ∃ i ∈ S, (q i : ZMod p)^d ≠ 1) :
+    (he : ∀ d : ℕ, 0 < d → d < p-1 → ∃ i ∈ S, (r i : ZMod p)^d ≠ 1) :
     DistinctProducts.generates f S := by
   intro H hh
   let m := Fintype.card H
@@ -99,13 +107,13 @@ theorem generates [Fact p.Prime] (f : ℕ → (ZMod (p^2))ˣ)
     have ht : f i ^ m = 1 := by
       have hw : (⟨f i,hh i hi⟩ : H)^m = 1 := pow_card_eq_one
       exact congrArg (fun u : H => u.val) hw
-    have ht' : (q i : ZMod (p^2)) ^ m = 1 := by
+    have ht' : (r i : ZMod (p^2)) ^ m = 1 := by
       rw [← hs i hi,← Units.val_pow_eq_pow_val,ht,Units.val_one]
-    have hq : (q i : ZMod p)^m = 1 := by
+    have hq : (r i : ZMod p)^m = 1 := by
       rw [← Nat.cast_pow,← Nat.cast_one, ZMod.natCast_eq_natCast_iff]
       rw [← Nat.cast_pow,← Nat.cast_one, ZMod.natCast_eq_natCast_iff] at ht'
       exact ht'.of_dvd (dvd_pow_self p (by decide : 2 ≠ 0))
-    have hx : (q i : ZMod p) ≠ 0 := by
+    have hx : (r i : ZMod p) ≠ 0 := by
       intro hz
       rw [hz,zero_pow (by omega : m ≠ 0)] at hq
       exact zero_ne_one hq
@@ -135,6 +143,13 @@ theorem generates [Fact p.Prime] (f : ℕ → (ZMod (p^2))ˣ)
   exact lt_irrefl _ hu
 
 
+theorem generates [Fact p.Prime] (f : ℕ → (ZMod (p^2))ˣ)
+    (hs : ∀ i ∈ S, (f i : ZMod (p^2)) = q i)
+    (hc : p-1 < (DistinctProducts.pairs f S).card)
+    (he : ∀ d : ℕ, 0 < d → d < p-1 → ∃ i ∈ S, (q i : ZMod p)^d ≠ 1) :
+    DistinctProducts.generates f S :=
+  generates_of_residues q f hs hc he
+
 private def scale (k : ℕ) := 1048576 * 4^k
 private def bits (k : ℕ) := 8*(k+1)
 
@@ -157,14 +172,15 @@ theorem small (hk : 40 ≤ k) : 4*budget k ≤ 8^k := by
   have := budget_bound hk
   omega
 
-private theorem plenty [Fact p.Prime] (f : ℕ → (ZMod (p^2))ˣ)
+private theorem plenty [Fact p.Prime] (r : ℕ → ℕ) (hinj : Function.Injective r)
+    (hr : ∀ i ∈ S, (r i).Prime) (f : ℕ → (ZMod (p^2))ˣ)
     (hk : 40 ≤ k) (hp : p < 16^(k+1)) (hsize : 8^k < 2*S.card)
-    (hs : ∀ i ∈ S, q i < 16*p ∧ (f i : ZMod (p^2)) = q i) :
+    (hs : ∀ i ∈ S, r i < 16*p ∧ (f i : ZMod (p^2)) = r i) :
     p-1 < (DistinctProducts.pairs f S).card ∧
     Fintype.card (ZMod (p^2))ˣ < scale k * (DistinctProducts.pairs f S).card := by
   let L := (DistinctProducts.pairs f S).card
   have hb : 64^k < 4096 * L := by
-    have hc : S.card.choose 2 ≤ 256 * L := pair_count f hs
+    have hc : S.card.choose 2 ≤ 256 * L := prime_pairs r hinj hr f hs
     have hh : S.card*(S.card-1) = 2*S.card.choose 2 := by
       have hh := Nat.descFactorial_eq_factorial_mul_choose S.card 2
       norm_num [Nat.descFactorial_succ,Nat.factorial] at hh
@@ -199,6 +215,83 @@ private theorem plenty [Fact p.Prime] (f : ℕ → (ZMod (p^2))ˣ)
     _ = scale k * L := by unfold scale; ring
 
 
+section
+variable {A : Finset ℕ} (r : ℕ → ℕ)
+
+private def unit (p j : ℕ) : (ZMod (p^2))ˣ :=
+  if h : (r j).Coprime (p^2) then ZMod.unitOfCoprime _ h else 1
+
+private theorem unit_val (h : (r j).Coprime p) : (unit r p j : ZMod (p^2)) = r j := by
+  rw [unit,dite_eq_left (h.pow_right 2),ZMod.coe_unitOfCoprime]
+
+/-- Every proper power kernel misses more than 8^k of these primes. -/
+def escapes (p k : ℕ) (A : Finset ℕ) : Prop :=
+  ∀ d : ℕ, 0 < d → d < p-1 → ∃ B ⊆ A, 8^k < B.card ∧
+    ∀ j ∈ B, (r j : ZMod p)^d ≠ 1
+
+private theorem remaining (hl : escapes r p k A) (hu : 2*S.card ≤ 8^k)
+    {d : ℕ} (h1 : 0 < d) (h2 : d < p-1) :
+    ∃ B ⊆ A \ S, 8^k < 2*B.card ∧ ∀ j ∈ B, (r j : ZMod p) ^ d ≠ 1 := by
+  obtain ⟨B,hB,hc,ht⟩ := hl d h1 h2
+  refine ⟨B \ S,sdiff_subset_sdiff hB Subset.rfl,?_,fun j hj => ht j (mem_sdiff.mp hj).1⟩
+  have := card_sdiff_add_card_inter B S
+  have hh : (B ∩ S).card ≤ S.card := card_le_card inter_subset_right
+  omega
+
+private theorem ready [Fact p.Prime] (hinj : Function.Injective r)
+    (hr : ∀ j ∈ A, (r j).Prime ∧ r j < 16*p ∧ (r j).Coprime p)
+    (hk : 40 ≤ k) (h2 : 2 < p) (hp : p < 16^(k+1)) (hl : escapes r p k A)
+    (hu : 2*S.card ≤ 8^k) :
+    DistinctProducts.ready (unit r p) (A \ S) (scale k) := by
+  obtain ⟨B,hB,hc,_⟩ := remaining r hl hu (d := 1) (by decide) (by omega)
+  have he (j) (hj : j ∈ A \ S) : r j < 16*p ∧ (unit r p j : ZMod (p^2)) = r j := by
+    obtain ⟨_,hb,hc⟩ := hr j (mem_sdiff.mp hj).1
+    exact ⟨hb,unit_val r hc⟩
+  have hm := plenty r hinj (fun j hj => (hr j (mem_sdiff.mp hj).1).1) _ hk hp
+    (hc.trans_le (Nat.mul_le_mul_left _ (card_le_card hB))) he
+  refine ⟨generates_of_residues r _ (fun j hj => (he j hj).2) hm.1 ?_,hm.2⟩
+  intro d hd hd'
+  obtain ⟨T,hT,hc,ht⟩ := remaining r hl hu hd hd'
+  obtain ⟨j,hj⟩ := card_pos.mp (by omega : 0 < T.card)
+  exact ⟨j,hT hj,ht j hj⟩
+
+/-- Subproducts of an arbitrary injective family of primes attain every unit
+modulo p² after a prescribed deletion, provided enough primes escape each kernel. -/
+theorem realize_primes (hinj : Function.Injective r)
+    (hr : ∀ j ∈ A, (r j).Prime ∧ r j < 16*p ∧ (r j).Coprime p)
+    (hp : p.Prime) (hk : 40 ≤ k) (hb : 16^k ≤ p) (hu : p < 16^(k+1))
+    (hl : escapes r p k A) (hs : 4*S.card ≤ 8^k) :
+    ∃ T ⊆ A \ S, T.card ≤ budget k ∧
+      ∀ g : (ZMod (p ^ 2))ˣ, ∃ U ⊆ T, ((∏ j ∈ U, r j : ℕ) : ZMod (p ^ 2)) = g := by
+  let : Fact p.Prime := ⟨hp⟩
+  have h2 : 2 < p :=
+    lt_of_lt_of_le (by decide : 2 < 16^1)
+      ((Nat.pow_le_pow_right (by decide : 0 < 16) (by omega)).trans hb)
+  have hb : Fintype.card (ZMod (p ^ 2))ˣ < 2^(bits k) := by
+    rw [order]
+    calc
+      _ ≤ p^2 := by rw [sq]; exact Nat.mul_le_mul_left _ (Nat.sub_le _ _)
+      _ < (16^(k+1))^2 := Nat.pow_lt_pow_left hu (by decide)
+      _ = _ := by rw [← pow_mul,mul_comm _ 2,pow_mul,bits,pow_mul]; norm_num
+  have ht : 0 < scale k := by unfold scale; positivity
+  obtain ⟨T,hT,hc,he⟩ := DistinctProducts.cover ht hb (f := unit r p) (S := A \ S)
+    (by
+      intro U hU
+      have he : ((A \ S) \ U) = (A \ (S ∪ U)) := by ext; simp; tauto
+      rw [he]
+      apply ready r hinj hr hk h2 hu hl
+      change U.card ≤ budget k at hU
+      have := small hk
+      have := card_union_le S U
+      omega)
+  refine ⟨T,hT,hc,fun g => ?_⟩
+  obtain ⟨U,hu,hg⟩ := he g
+  refine ⟨U,hu,?_⟩
+  rw [← hg,Units.coe_prod,Nat.cast_prod]
+  exact prod_congr rfl fun j hj => (unit_val r (hr j (mem_sdiff.mp (hT (hu hj))).1).2.2).symm
+
+end
+
 /-- Only use earlier stages of P in the same prime size block and
 the same group of slots below its upper cutoff. -/
 def earlier (P : ℕ → Prop) (i : ℕ) : Finset ℕ :=
@@ -211,81 +304,28 @@ theorem mem_earlier (h : j ∈ earlier P i) :
     j < i ∧ P j ∧ block j = block i ∧ group (block i) j = group (block i) i :=
   ⟨mem_range.mp (mem_filter.mp h).1,(mem_filter.mp h).2⟩
 
-private def unit (p j : ℕ) : (ZMod (p^2))ˣ :=
-  if h : (q j).Coprime (p^2) then ZMod.unitOfCoprime _ h else 1
-
-private theorem unit_val (h : j < i) : (unit (q i) j : ZMod (q i ^ 2)) = q j := by
-  have hc := ((Nat.coprime_primes (seq_nat_prime (j+1)) (seq_nat_prime (i+1))).mpr
-    (inj.ne h.ne)).pow_right 2
-  rw [unit,dite_eq_left hc,ZMod.coe_unitOfCoprime]
-
-private theorem remaining (hl : WindowEscape.localTest P i)
-    (hu : 2*S.card ≤ 8^(block i)) {d : ℕ} (h1 : 0 < d) (h2 : d < q i-1) :
-    ∃ B ⊆ earlier P i \ S, 8^(block i) < 2*B.card ∧
-      ∀ j ∈ B, (q j : ZMod (q i)) ^ d ≠ 1 := by
-  obtain ⟨B,hc,hB⟩ := hl d h1 h2
-  refine ⟨B \ S,?_,?_,fun j hj => (hB j (mem_sdiff.mp hj).1).2.2.2⟩
-  · intro j hj
-    obtain ⟨hj,hn⟩ := mem_sdiff.mp hj
-    obtain ⟨ht,⟨hp,hg⟩,hk,_⟩ := hB j hj
-    exact mem_sdiff.mpr ⟨mem_filter.mpr ⟨mem_range.mpr ht,hp,hk,hg⟩,hn⟩
-  · have := card_sdiff_add_card_inter B S
-    have hh : (B ∩ S).card ≤ S.card := card_le_card inter_subset_right
-    omega
-
-private theorem ready (hk : 40 ≤ block i) (hl : WindowEscape.localTest P i)
-    (hu : 2*S.card ≤ 8^(block i)) [Fact (q i).Prime] :
-    DistinctProducts.ready (unit (q i)) (earlier P i \ S) (scale (block i)) := by
-  have hp : q i < 16^(block i+1) := Nat.lt_pow_succ_log_self (by decide : 1 < 16) _
-  have hb : 16^(block i) ≤ q i := Nat.pow_log_le_self _ (seq_nat_prime _).ne_zero
-  have h2 : 2 < q i :=
-    lt_of_lt_of_le (by decide : 2 < 16^1)
-      ((Nat.pow_le_pow_right (by decide : 0 < 16) (by omega)).trans hb)
-  obtain ⟨B,hB,hc,_⟩ := remaining hl hu (d := 1) (by decide) (by omega)
-  have he (j) (hj : j ∈ earlier P i \ S) :
-      q j < 16*q i ∧ (unit (q i) j : ZMod (q i ^ 2)) = q j := by
-    obtain ⟨ht,_,hb',_⟩ := mem_earlier (mem_sdiff.mp hj).1
-    refine ⟨?_,unit_val ht⟩
-    have ht' : q j < 16^(block j+1) := Nat.lt_pow_succ_log_self (by decide : 1 < 16) _
-    rw [hb',pow_succ'] at ht'
-    exact ht'.trans_le (Nat.mul_le_mul_left _ hb)
-  have hm := plenty _ hk hp (hc.trans_le (Nat.mul_le_mul_left _ (card_le_card hB))) he
-  refine ⟨generates _ (fun j hj => (he j hj).2) hm.1 ?_,hm.2⟩
-  intro d hd hd'
-  obtain ⟨T,hT,hc,ht⟩ := remaining hl hu hd hd'
-  obtain ⟨j,hj⟩ := card_pos.mp (by omega : 0 < T.card)
-  exact ⟨j,hT hj,ht j hj⟩
-
 /-- After forbidding up to a quarter of the guaranteed number of earlier
 choices, a small set of the remaining ones attains every unit by subset products. -/
 theorem realize (hk : 40 ≤ block i) (hl : WindowEscape.localTest P i)
     (hs : 4*S.card ≤ 8^(block i)) :
     ∃ T ⊆ earlier P i \ S, T.card ≤ budget (block i) ∧
       ∀ g : (ZMod (q i ^ 2))ˣ, ∃ U ⊆ T, ((∏ j ∈ U, q j : ℕ) : ZMod (q i ^ 2)) = g := by
-  let : Fact (q i).Prime := ⟨seq_nat_prime _⟩
-  have hb : Fintype.card (ZMod (q i ^ 2))ˣ < 2^(bits (block i)) := by
-    have hp : q i < 16^(block i+1) := Nat.lt_pow_succ_log_self (by decide : 1 < 16) _
-    rw [order]
-    calc
-      _ ≤ q i^2 := by rw [sq]; exact Nat.mul_le_mul_left _ (Nat.sub_le _ _)
-      _ < (16^(block i+1))^2 := Nat.pow_lt_pow_left hp (by decide)
-      _ = _ := by rw [← pow_mul,mul_comm _ 2,pow_mul,bits,pow_mul]; norm_num
-  have ht : 0 < scale (block i) := by unfold scale; positivity
-  obtain ⟨T,hT,hc,he⟩ := DistinctProducts.cover ht hb (f := unit (q i)) (S := earlier P i \ S)
-    (by
-      intro U hu
-      have he : ((earlier P i \ S) \ U) = (earlier P i \ (S ∪ U)) := by ext; simp; tauto
-      rw [he]
-      apply ready hk hl
-      change U.card ≤ budget (block i) at hu
-      have := small hk
-      have := card_union_le S U
-      omega)
-  refine ⟨T,hT,hc,fun g => ?_⟩
-  obtain ⟨U,hu,hg⟩ := he g
-  refine ⟨U,hu,?_⟩
-  rw [← hg,Units.coe_prod,Nat.cast_prod]
-  exact prod_congr rfl fun j hj => (unit_val (mem_earlier (mem_sdiff.mp (hT (hu hj))).1).1).symm
+  have hb : 16^(block i) ≤ q i := Nat.pow_log_le_self _ (seq_nat_prime _).ne_zero
+  apply realize_primes q inj _ (seq_nat_prime _) hk hb
+    (Nat.lt_pow_succ_log_self (by decide : 1 < 16) _) _ hs
+  · intro j hj
+    obtain ⟨ht,_,hb',_⟩ := mem_earlier hj
+    refine ⟨seq_nat_prime _,?_,(Nat.coprime_primes (seq_nat_prime _) (seq_nat_prime _)).mpr
+      (inj.ne ht.ne)⟩
+    have ht' : q j < 16^(block j+1) := Nat.lt_pow_succ_log_self (by decide : 1 < 16) _
+    rw [hb',pow_succ'] at ht'
+    exact ht'.trans_le (Nat.mul_le_mul_left _ hb)
+  intro d hd hd'
+  obtain ⟨B,hc,hB⟩ := hl d hd hd'
+  refine ⟨B,?_,hc,fun j hj => (hB j hj).2.2.2⟩
+  intro j hj
+  obtain ⟨ht,⟨hp,hg⟩,hk,_⟩ := hB j hj
+  exact mem_filter.mpr ⟨mem_range.mpr ht,hp,hk,hg⟩
 
 
 open Filter hiding seq

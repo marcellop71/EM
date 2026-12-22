@@ -289,6 +289,8 @@ import EM.Population.WindowEscape
 import EM.Population.ShortReturns
 import EM.Population.GapCharges
 import EM.Population.SeedBatch
+import EM.Population.CompanionPrimes
+import EM.Population.SharedHits
 import EM.Population.GapDispersion
 import EM.Population.GapEndpoints
 import EM.Population.GapRepeats
