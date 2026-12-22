@@ -97,3 +97,7 @@ The [short-return estimate](short_returns_2026-12-21.md) bounds all pairs of hit
 ## First appearances
 
 The [first-appearance criterion](first_sight_2026-12-21.md) admits every prime divisor of an actual candidate, counted once. For each sufficiently heavy finite prime list of reciprocal weight \(W\), it suffices to find upper harmonic mass at least \(e^{-W/8}\) at primes with at most \(W/4\) failures at their first appearance. This is equivalent to WM. The uniform upper bound for a list of misses uses only fixed progressions. A lower bound for the actual candidate divisors is open.
+
+## Shifted primes and a bounded number of missing factors
+
+The [subset product and factor count results](shifted_primes_2026-12-22.md) allow \(p\) to be any prime. Positive upper harmonic density for \(p-1\mid P_N\) implies WM. Even allowing repeated factors, ignoring every factor above a fixed \(Y\), and leaving \(B\) additional distinct factors uncovered suffices if the same \(B\) and positive mass work for every \(Y\). If the same \(B\) works at every mass below one, at most \(B\) primes are missed. An exact product formula for the first sample uses a uniform harmonic estimate checked against OpenAI's Brun–Titchmarsh theorem on PF1.

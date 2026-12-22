@@ -282,6 +282,9 @@ import EM.Population.CubicMass
 import EM.Population.MissedTransitions
 import EM.Population.PredecessorSieve
 import EM.Population.FirstSight
+import EM.Population.HarmonicBrun
+import EM.Population.ShiftedPrimes
+import EM.Population.Uncovered
 import EM.Population.WindowEscape
 import EM.Population.ShortReturns
 import EM.Population.GapDispersion

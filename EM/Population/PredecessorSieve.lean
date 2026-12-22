@@ -104,10 +104,11 @@ private theorem nn {p : ℕ} (P : ℕ → Prop) :
     0 ≤ (if P p then (1:ℝ)/p else 0) := by
   split <;> positivity
 
-private theorem cover {A B : ℕ → Prop} {C : ℕ → ℕ → Prop} {F : Finset ℕ}
-    (h : ∀ p : ℕ, Nat.Prime p → A p → B p ∨ ∃ r ∈ F, C r p) :
-    ∀ᶠ x in atTop, mass A x ≤ mass B x + ∑ r ∈ F, mass (C r) x := by
-  filter_upwards [scale.eventually (eventually_gt_atTop 0)] with x hx
+/-- A finite union bound allowing the covering set to depend on the cutoff. -/
+theorem cover_at {A B : ℕ → Prop} {C : ℕ → ℕ → Prop} {F : Finset ℕ}
+    {x : ℝ} (hx : 0 < Real.log (Real.log x))
+    (h : ∀ p : ℕ, p ≤ ⌊x⌋₊ → Nat.Prime p → A p → B p ∨ ∃ r ∈ F, C r p) :
+    mass A x ≤ mass B x + ∑ r ∈ F, mass (C r) x := by
   simp only [mass,← sum_div,← add_div]
   apply div_le_div_of_nonneg_right _ hx.le
   rw [sum_comm (s := F),← sum_add_distrib]
@@ -116,7 +117,7 @@ private theorem cover {A B : ℕ → Prop} {C : ℕ → ℕ → Prop} {F : Finse
   have hn := sum_nonneg (s := F) (fun r _ => nn (p := p) (C r))
   by_cases ha : A p
   · rw [ite_eq_left ha]
-    rcases h p (mem_filter.mp hp).2 ha with hb|⟨r,hr,hc⟩
+    rcases h p (mem_Icc.mp (mem_filter.mp hp).1).2 (mem_filter.mp hp).2 ha with hb|⟨r,hr,hc⟩
     · rw [ite_eq_left hb]
       exact le_add_of_nonneg_right hn
     · apply le_add_of_nonneg_of_le (nn B)
@@ -124,6 +125,12 @@ private theorem cover {A B : ℕ → Prop} {C : ℕ → ℕ → Prop} {F : Finse
         (single_le_sum (f := fun s => if C s p then (1:ℝ)/p else 0) (fun s _ => nn (C s)) hr)
   rw [ite_eq_right ha]
   exact add_nonneg (nn B) hn
+
+private theorem cover {A B : ℕ → Prop} {C : ℕ → ℕ → Prop} {F : Finset ℕ}
+    (h : ∀ p : ℕ, Nat.Prime p → A p → B p ∨ ∃ r ∈ F, C r p) :
+    ∀ᶠ x in atTop, mass A x ≤ mass B x + ∑ r ∈ F, mass (C r) x := by
+  filter_upwards [scale.eventually (eventually_gt_atTop 0)] with x hx
+  exact cover_at hx (fun p _ => h p)
 
 theorem zero_of_summable {P : ℕ → Prop}
     (h : Summable (fun p => if P p then (1:ℝ)/p else 0)) :
